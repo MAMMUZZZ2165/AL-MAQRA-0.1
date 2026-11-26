@@ -1,0 +1,342 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated AL MAQRA user account, study metrics, preferences, and role.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "phone": { "type": "string", "description": "WhatsApp/contact phone number" },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL" },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ar", "ml", "ur"] },
+        "showProgressToGroup": { "type": "boolean" },
+        "remindersEnabled": { "type": "boolean" },
+        "dailyGoalMinutes": { "type": "integer" },
+        "todayReadingMinutes": { "type": "integer" },
+        "totalReadingMinutes": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "attendedSessionsCount": { "type": "integer" },
+        "completedTestsCount": { "type": "integer" },
+        "referralCode": { "type": "string" },
+        "referralCreditsInr": { "type": "integer" },
+        "lastReadSurah": { "type": "integer" },
+        "lastReadAyah": { "type": "integer" },
+        "lastReadSurahName": { "type": "string" },
+        "teacherNotesSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "role", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "JuzProgress": {
+      "title": "JuzProgress",
+      "description": "Per-Juz memorization progress record (1..30) for a student.",
+      "type": "object",
+      "properties": {
+        "juzNumber": { "type": "integer" },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "completionPercent": { "type": "integer" },
+        "memorizedSurahsCount": { "type": "integer" },
+        "teacherNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["juzNumber", "status", "completionPercent", "createdAt", "updatedAt"]
+    },
+    "QuranBookmark": {
+      "title": "QuranBookmark",
+      "description": "Student bookmarked Ayah inside the Holy Qur'an.",
+      "type": "object",
+      "properties": {
+        "surahNumber": { "type": "integer" },
+        "ayahNumber": { "type": "integer" },
+        "surahName": { "type": "string" },
+        "arabicSnippet": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["surahNumber", "ayahNumber", "surahName", "createdAt"]
+    },
+    "AiMessage": {
+      "title": "AiMessage",
+      "description": "Conversational turn with the AI Tajweed Mentor.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["user", "assistant"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "sender", "text", "createdAt"]
+    },
+    "StudyPlan": {
+      "title": "StudyPlan",
+      "description": "Student personal Qur'an reading or memorization study plan.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "targetDescription": { "type": "string" },
+        "dailyMinutes": { "type": "integer" },
+        "completedDays": { "type": "integer" },
+        "totalDays": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "dailyMinutes", "completedDays", "totalDays", "active", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Official AL MAQRA Qur'an learning course catalog entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "arabicTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "mode": { "type": "string", "enum": ["online", "offline", "both"] },
+        "level": { "type": "string" },
+        "languages": { "type": "string" },
+        "schedule": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "overview": { "type": "string" },
+        "outcomes": { "type": "array" },
+        "assessmentNote": { "type": "string" },
+        "groupFeeInr": { "type": "integer" },
+        "individualFeeInr": { "type": "integer" },
+        "freeTrialAvailable": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "mode", "level", "groupFeeInr", "individualFeeInr", "active", "createdAt", "updatedAt"]
+    },
+    "HalaqahGroup": {
+      "title": "HalaqahGroup",
+      "description": "Public or private student Halaqah learning circle.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "arabicName": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "teacherBio": { "type": "string" },
+        "courseFocus": { "type": "string" },
+        "language": { "type": "string" },
+        "level": { "type": "string" },
+        "schedule": { "type": "string" },
+        "publicGroup": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "memberCount": { "type": "integer" },
+        "maxMembers": { "type": "integer" },
+        "progressPercent": { "type": "integer" },
+        "announcements": { "type": "array" },
+        "latestUpdate": { "type": "string" },
+        "liveClassId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "teacherName", "courseFocus", "language", "level", "publicGroup", "memberUids", "memberCount", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student course enrollment request and allocation lifecycle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentPhone": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "feePlan": { "type": "string", "enum": ["free_trial", "group", "individual"] },
+        "amountInr": { "type": "integer" },
+        "preferredTiming": { "type": "string" },
+        "currentLevel": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending_verification", "assessment_scheduled", "allocated", "active", "cancelled"] },
+        "assessmentFeedback": { "type": "string" },
+        "allocatedGroupId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "courseId", "courseTitle", "feePlan", "amountInr", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "UPI/WhatsApp enrollment payment request verified exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "enrollmentId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "planLabel": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "method": { "type": "string", "enum": ["UPI", "WHATSAPP_CONFIRM", "FREE_TRIAL"] },
+        "upiReference": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "verified", "failed", "refunded"] },
+        "receiptNumber": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "enrollmentId", "courseId", "courseTitle", "planLabel", "amountInr", "method", "status", "receiptNumber", "createdAt", "updatedAt"]
+    },
+    "LiveClass": {
+      "title": "LiveClass",
+      "description": "Authorized Google Meet live class session with attendance tracking.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "groupId": { "type": "string" },
+        "scheduledAtMillis": { "type": "integer" },
+        "scheduledLabel": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "completed", "cancelled"] },
+        "authorizedStudentUids": { "type": "array" },
+        "attendeeUids": { "type": "array" },
+        "meetLink": { "type": "string" },
+        "updateNotice": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "teacherName", "courseTitle", "scheduledAtMillis", "scheduledLabel", "durationMinutes", "status", "authorizedStudentUids", "attendeeUids", "meetLink", "createdAt", "updatedAt"]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Teacher level placement assessment record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "recommendedCourse": { "type": "string" },
+        "levelAssigned": { "type": "string" },
+        "scorePercent": { "type": "integer" },
+        "feedback": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "completed"] },
+        "scheduledLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "teacherName", "courseTitle", "status", "createdAt", "updatedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Course completion certificate issued by AL MAQRA.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "certificateNumber": { "type": "string" },
+        "issuedDateLabel": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "courseTitle", "certificateNumber", "issuedDateLabel", "teacherName", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Student notification or message item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["class", "enrollment", "payment", "announcement", "message"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "read", "createdAt", "updatedAt"]
+    },
+    "Invitation": {
+      "title": "Invitation",
+      "description": "Referral invite tracking for the Rs 250 course discount.",
+      "type": "object",
+      "properties": {
+        "referrerUid": { "type": "string" },
+        "referrerName": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "inviteeLabel": { "type": "string" },
+        "discountInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["shared", "registered", "rewarded"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUid", "referrerName", "referralCode", "discountInr", "status", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "AL MAQRA faculty member directory profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "arabicName": { "type": "string" },
+        "specialization": { "type": "string" },
+        "languages": { "type": "string" },
+        "country": { "type": "string" },
+        "bio": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "specialization", "languages", "active", "createdAt", "updatedAt"]
+    },
+    "AcademyConfig": {
+      "title": "AcademyConfig",
+      "description": "Academy-wide UPI, WhatsApp, and placement notice settings.",
+      "type": "object",
+      "properties": {
+        "academyName": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "upiId": { "type": "string" },
+        "upiPayeeName": { "type": "string" },
+        "assessmentNotice": { "type": "string" },
+        "referralRewardInr": { "type": "integer" },
+        "publicConfig": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["academyName", "whatsappNumber", "upiId", "publicConfig", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator registry document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profiles scoped to owner or admin." },
+    "/users/{userId}/juzProgress/{juzId}": { "schema": { "$ref": "#/entities/JuzProgress" }, "description": "30-Juz memorization progress per user." },
+    "/users/{userId}/bookmarks/{bookmarkId}": { "schema": { "$ref": "#/entities/QuranBookmark" }, "description": "User Qur'an bookmarks." },
+    "/users/{userId}/aiMessages/{messageId}": { "schema": { "$ref": "#/entities/AiMessage" }, "description": "User AI Tajweed Mentor conversation messages." },
+    "/users/{userId}/studyPlans/{planId}": { "schema": { "$ref": "#/entities/StudyPlan" }, "description": "User study plans." },
+    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Official AL MAQRA courses catalog." },
+    "/groups/{groupId}": { "schema": { "$ref": "#/entities/HalaqahGroup" }, "description": "Public and private Halaqah groups." },
+    "/enrollments/{enrollmentId}": { "schema": { "$ref": "#/entities/Enrollment" }, "description": "Course enrollment and allocation workflow records." },
+    "/payments/{paymentId}": { "schema": { "$ref": "#/entities/PaymentRecord" }, "description": "UPI/WhatsApp payment requests verified exclusively by admins." },
+    "/liveClasses/{classId}": { "schema": { "$ref": "#/entities/LiveClass" }, "description": "Authorized live Google Meet sessions and attendance." },
+    "/assessments/{assessmentId}": { "schema": { "$ref": "#/entities/Assessment" }, "description": "Teacher placement assessments." },
+    "/certificates/{certificateId}": { "schema": { "$ref": "#/entities/Certificate" }, "description": "Issued completion certificates." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "User notifications and messages." },
+    "/invitations/{invitationId}": { "schema": { "$ref": "#/entities/Invitation" }, "description": "Referral invitations and rewards." },
+    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Faculty profiles." },
+    "/academyConfig/{configId}": { "schema": { "$ref": "#/entities/AcademyConfig" }, "description": "Academy UPI and WhatsApp configuration." },
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Authorized admin UIDs." }
+  }
+}

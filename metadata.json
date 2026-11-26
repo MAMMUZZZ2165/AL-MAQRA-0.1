@@ -1,0 +1,6 @@
+{
+  "name": "Al Maqra",
+  "description": "Learn. Recite. Reflect. A premium Qur'an learning platform with 114-Surah Uthmani reader, AI Tajweed Mentor, Halaqah groups, live classes, 30-Juz progress tracking, and admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
