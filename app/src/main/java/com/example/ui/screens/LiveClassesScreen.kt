@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,142 +15,246 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.VideoCall
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.core.ExternalIntents
+import com.example.data.model.Enrollment
+import com.example.data.model.HalaqahGroup
 import com.example.data.model.LiveClass
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ParchmentCard
-import com.example.ui.components.PulsingLiveDot
 import com.example.ui.components.StatusPill
 import com.example.ui.i18n.LocalAppStrings
+import androidx.compose.foundation.BorderStroke
+import com.example.ui.theme.CreamBeige
+import com.example.ui.theme.CreamGlowSoft
+import com.example.ui.theme.CreamSandFill
+import com.example.ui.theme.DarkEmerald
 import com.example.ui.theme.DeepForestGreen
 import com.example.ui.theme.EmeraldSoftTint
+import com.example.ui.theme.HeritageGold
 import com.example.ui.theme.HeritageGoldDark
 import com.example.ui.theme.HeritageGoldSoft
+import com.example.ui.theme.OliveGreen
+import com.example.ui.theme.OnDarkCreamMuted
+import com.example.ui.theme.OnGlassInk
+import com.example.ui.theme.OnGlassInkMuted
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SecondaryParchment
+import com.example.ui.theme.SmokedGlassBorderBottom
+import com.example.ui.theme.SmokedGlassBorderTop
+import com.example.ui.theme.SmokedGlassPillFill
 import com.example.ui.theme.SoftEmerald
+import com.example.ui.theme.StatusErrorBg
+import com.example.ui.theme.StatusErrorText
 import com.example.ui.theme.StatusWarningBg
 import com.example.ui.theme.StatusWarningText
 import com.example.ui.theme.TextForestMuted
-import kotlin.math.abs
 
 @Composable
 fun LiveClassesScreen(
     currentUserId: String,
+    userGender: String = "",
+    assignedGroupIds: List<String> = emptyList(),
+    myGroups: List<HalaqahGroup> = emptyList(),
     liveClasses: List<LiveClass>,
-    onJoinMeet: (LiveClass) -> Unit,
+    enrollments: List<Enrollment> = emptyList(),
+    isStaff: Boolean = false,
+    onJoinAudioRoom: (LiveClass) -> Unit,
+    onOpenCourses: () -> Unit = {},
     onReminderToggled: (String) -> Unit
 ) {
     val strings = LocalAppStrings.current
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val reminderIds = remember { mutableStateMapOf<String, Boolean>() }
+    var selectedStatus by remember { mutableStateOf("all") }
+    var selectedAccess by remember { mutableStateOf("all") } // all, public, private
+    var selectedGender by remember { mutableStateOf("All") } // All, Male, Female
+    var remindedIds by remember { mutableStateOf(setOf<String>()) }
 
-    val upcoming = remember(liveClasses) {
-        liveClasses.filter { it.status == "upcoming" || it.status == "rescheduled" }
-    }
-    val ongoing = remember(liveClasses) {
-        liveClasses.filter { it.status == "ongoing" }
-    }
-    val completed = remember(liveClasses) {
-        liveClasses.filter { it.status == "completed" || it.status == "cancelled" }
+    val activeEnrollments = remember(enrollments) {
+        enrollments.filter { it.status != "cancelled" }
     }
 
-    val displayed = when (selectedTab) {
-        0 -> upcoming
-        1 -> ongoing
-        else -> completed
+    val myGroupIds = remember(myGroups) { myGroups.map { it.id }.toSet() }
+    val myGroupCodes = remember(myGroups) {
+        myGroups.mapNotNull { it.groupCode.trim().uppercase().takeIf(String::isNotBlank) }.toSet()
     }
+    val assignedUpper = remember(assignedGroupIds) {
+        assignedGroupIds.map { it.trim().uppercase() }.filter(String::isNotBlank).toSet()
+    }
+
+    val visibleLiveClasses = remember(liveClasses, isStaff, userGender, assignedUpper, myGroupIds, myGroupCodes, currentUserId, activeEnrollments) {
+        liveClasses.filter { lc ->
+            if (isStaff || lc.isPublic) {
+                true
+            } else {
+                val genderMatches = lc.gender.isBlank() ||
+                    lc.gender.equals("All", ignoreCase = true) ||
+                    (userGender.isNotBlank() && lc.gender.equals(userGender, ignoreCase = true))
+
+                val hasGroupTarget = lc.groupId.isNotBlank() || lc.groupCode.isNotBlank()
+                val groupMatches = if (hasGroupTarget) {
+                    (lc.groupId.isNotBlank() && (lc.groupId in myGroupIds || lc.groupId.uppercase() in assignedUpper)) ||
+                        (lc.groupCode.isNotBlank() && (lc.groupCode.uppercase() in myGroupCodes || lc.groupCode.uppercase() in assignedUpper))
+                } else {
+                    activeEnrollments.any { enr ->
+                        (lc.courseId.isNotBlank() && enr.courseId == lc.courseId) ||
+                            (lc.courseTitle.isNotBlank() && enr.courseTitle.equals(lc.courseTitle, ignoreCase = true))
+                    }
+                }
+                genderMatches && groupMatches
+            }
+        }
+    }
+
+    val filtered = remember(visibleLiveClasses, selectedStatus, selectedAccess, selectedGender) {
+        visibleLiveClasses.filter { lc ->
+            val statusOk = selectedStatus == "all" || lc.status.equals(selectedStatus, true)
+            val accessOk = when (selectedAccess) {
+                "public" -> lc.isPublic
+                "private" -> !lc.isPublic
+                else -> true
+            }
+            val genderOk = selectedGender == "All" ||
+                lc.gender.equals(selectedGender, ignoreCase = true) ||
+                (lc.isPublic && (lc.gender.equals("All", ignoreCase = true) || lc.gender.isBlank()))
+            statusOk && accessOk && genderOk
+        }
+    }
+
+    val smokedChipColors = FilterChipDefaults.filterChipColors(
+        containerColor = SmokedGlassPillFill,
+        labelColor = CreamBeige,
+        selectedContainerColor = CreamBeige,
+        selectedLabelColor = DarkEmerald
+    )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = PureWhite,
-            contentColor = DeepForestGreen,
-            indicator = { tabPositions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                    color = DeepForestGreen
-                )
-            }
-        ) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                modifier = Modifier.testTag("tab_live_upcoming"),
-                text = { Text("${strings.tabUpcoming} (${upcoming.size})") }
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                modifier = Modifier.testTag("tab_live_ongoing"),
-                text = { Text("${strings.tabOngoing} (${ongoing.size})") }
-            )
-            Tab(
-                selected = selectedTab == 2,
-                onClick = { selectedTab = 2 },
-                modifier = Modifier.testTag("tab_live_completed"),
-                text = { Text("${strings.tabCompleted} (${completed.size})") }
-            )
-        }
-
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (displayed.isEmpty()) {
+            item {
+                ParchmentCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.VideoCall, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.liveClasses, style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Google Meet connected to ${ExternalIntents.OFFICIAL_MEET_ACCOUNT} • Public meetings open to all; Private meetings require course enrollment.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnGlassInkMuted
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("all" to "All", "ongoing" to "Live", "upcoming" to "Upcoming", "completed" to "Done").forEach { (key, label) ->
+                            FilterChip(
+                                selected = selectedStatus == key,
+                                onClick = { selectedStatus = key },
+                                label = { Text(label) },
+                                colors = smokedChipColors,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selectedStatus == key,
+                                    borderColor = com.example.ui.theme.GlassBorderCream,
+                                    selectedBorderColor = CreamBeige
+                                )
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("all" to "All Access", "public" to "Public", "private" to "Private (Enrolled)").forEach { (key, label) ->
+                            FilterChip(
+                                selected = selectedAccess == key,
+                                onClick = { selectedAccess = key },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                colors = smokedChipColors,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selectedAccess == key,
+                                    borderColor = com.example.ui.theme.GlassBorderCream,
+                                    selectedBorderColor = CreamBeige
+                                )
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Section:", style = MaterialTheme.typography.labelMedium, color = CreamBeige, fontWeight = FontWeight.SemiBold)
+                        listOf("All", "Male", "Female").forEach { option ->
+                            FilterChip(
+                                selected = selectedGender == option,
+                                onClick = { selectedGender = option },
+                                modifier = Modifier.testTag("live_gender_filter_${option.lowercase()}"),
+                                label = { Text(option, style = MaterialTheme.typography.labelSmall) },
+                                colors = smokedChipColors,
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selectedGender == option,
+                                    borderColor = com.example.ui.theme.GlassBorderCream,
+                                    selectedBorderColor = CreamBeige
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (filtered.isEmpty()) {
                 item {
                     EmptyStateCard(
                         icon = Icons.Rounded.VideoCall,
-                        title = strings.liveClasses,
-                        subtitle = strings.noLiveClasses
+                        title = "No live classes scheduled",
+                        subtitle = "Public sessions and private meetings for your enrolled courses will appear here with automatic attendance tracking."
                     )
                 }
             } else {
-                items(displayed, key = { it.id }) { session ->
-                    val isAuthorized = currentUserId in session.authorizedStudentUids
-                    val isAttended = currentUserId in session.attendeeUids
-                    val reminderOn = reminderIds[session.id] == true
-                    LiveClassSessionCard(
-                        session = session,
-                        isAuthorized = isAuthorized,
-                        isAttended = isAttended,
-                        reminderOn = reminderOn,
+                items(filtered, key = { it.id }) { liveClass ->
+                    val attended = currentUserId in liveClass.attendeeUids
+                    val isReminded = liveClass.id in remindedIds
+                    val canJoinMeeting = true
+                    LiveAudioClassCard(
+                        liveClass = liveClass,
+                        attended = attended,
+                        isReminded = isReminded,
+                        canJoin = canJoinMeeting,
+                        onJoinAudioRoom = { onJoinAudioRoom(liveClass) },
+                        onEnrollToJoin = onOpenCourses,
                         onToggleReminder = {
-                            val next = !reminderOn
-                            reminderIds[session.id] = next
+                            remindedIds = if (isReminded) remindedIds - liveClass.id else remindedIds + liveClass.id
                             onReminderToggled(
-                                if (next) "Reminder enabled for ${session.title}" else "Reminder muted for ${session.title}"
+                                if (!isReminded) "Reminder enabled for ${liveClass.title}" else "Reminder removed"
                             )
-                        },
-                        onJoinMeet = { onJoinMeet(session) }
+                        }
                     )
                 }
             }
@@ -161,132 +263,154 @@ fun LiveClassesScreen(
 }
 
 @Composable
-private fun LiveClassSessionCard(
-    session: LiveClass,
-    isAuthorized: Boolean,
-    isAttended: Boolean,
-    reminderOn: Boolean,
-    onToggleReminder: () -> Unit,
-    onJoinMeet: () -> Unit
+fun LiveAudioClassCard(
+    liveClass: LiveClass,
+    attended: Boolean,
+    isReminded: Boolean,
+    canJoin: Boolean = true,
+    onJoinAudioRoom: () -> Unit,
+    onEnrollToJoin: () -> Unit = {},
+    onToggleReminder: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val countdownLabel = remember(session.scheduledAtMillis, session.status) {
-        if (session.status != "upcoming" || session.scheduledAtMillis <= 0L) null
-        else {
-            val diffMinutes = (session.scheduledAtMillis - System.currentTimeMillis()) / 60_000L
-            when {
-                diffMinutes <= 0L -> "Starting shortly"
-                diffMinutes < 60L -> "Starts in ${diffMinutes}m"
-                diffMinutes < 1440L -> "Starts in ${diffMinutes / 60}h ${diffMinutes % 60}m"
-                else -> "In ${abs(diffMinutes / 1440)} day(s)"
-            }
-        }
+    val (pillBg, pillFg) = when (liveClass.status.lowercase()) {
+        "ongoing" -> CreamBeige to DarkEmerald
+        "rescheduled" -> StatusWarningBg to StatusWarningText
+        "cancelled" -> StatusErrorBg to StatusErrorText
+        "completed" -> SmokedGlassPillFill to OnGlassInkMuted
+        else -> HeritageGoldSoft to CreamBeige
     }
 
-    ParchmentCard {
+    ParchmentCard(modifier = Modifier.testTag("live_class_card_${liveClass.id}")) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
-            if (session.status == "ongoing") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PulsingLiveDot()
-                    Spacer(Modifier.width(6.dp))
-                    Text(strings.liveNow, style = MaterialTheme.typography.labelMedium, color = SoftEmerald, fontWeight = FontWeight.Bold)
-                }
-            } else {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(liveClass.title, style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.Bold)
+                Text(liveClass.courseTitle, style = MaterialTheme.typography.labelMedium, color = CreamBeige)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                StatusPill(text = liveClass.status.uppercase(), containerColor = pillBg, contentColor = pillFg)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatusPill(
+                text = if (liveClass.isPublic) "PUBLIC" else "PRIVATE",
+                containerColor = if (liveClass.isPublic) EmeraldSoftTint else HeritageGoldSoft,
+                contentColor = if (liveClass.isPublic) SoftEmerald else HeritageGold
+            )
+            val genderTagLabel = when {
+                liveClass.gender.equals("Male", ignoreCase = true) -> "MALE"
+                liveClass.gender.equals("Female", ignoreCase = true) -> "FEMALE"
+                else -> "MALE & FEMALE"
+            }
+            StatusPill(
+                text = genderTagLabel,
+                containerColor = SmokedGlassPillFill,
+                contentColor = CreamBeige
+            )
+            if (!liveClass.isPublic && liveClass.groupCode.isNotBlank()) {
                 StatusPill(
-                    text = countdownLabel ?: session.status.replaceFirstChar { it.uppercaseChar() },
-                    containerColor = when (session.status) {
-                        "rescheduled", "cancelled" -> StatusWarningBg
-                        "completed" -> SecondaryParchment
-                        else -> EmeraldSoftTint
-                    },
-                    contentColor = when (session.status) {
-                        "rescheduled", "cancelled" -> StatusWarningText
-                        else -> DeepForestGreen
-                    }
+                    text = "ID: ${liveClass.groupCode}",
+                    containerColor = SmokedGlassPillFill,
+                    contentColor = CreamBeige
                 )
             }
-
-            if (session.status == "upcoming" || session.status == "rescheduled") {
-                IconButton(onClick = onToggleReminder) {
-                    Icon(
-                        imageVector = if (reminderOn) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone,
-                        contentDescription = "Toggle class reminder",
-                        tint = if (reminderOn) SoftEmerald else TextForestMuted
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(6.dp))
-        Text(session.title, style = MaterialTheme.typography.titleMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-        if (session.courseTitle.isNotBlank()) {
-            Text(session.courseTitle, style = MaterialTheme.typography.labelMedium, color = SoftEmerald)
         }
         Spacer(Modifier.height(8.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Person, contentDescription = null, tint = TextForestMuted, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(session.teacherName, style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Person, contentDescription = null, tint = OnGlassInkMuted, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(liveClass.teacherName, style = MaterialTheme.typography.bodySmall, color = OnGlassInkMuted)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = OnGlassInkMuted, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("${liveClass.scheduledLabel} • ${liveClass.durationMinutes}m", style = MaterialTheme.typography.bodySmall, color = OnGlassInkMuted)
+            }
         }
         Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Schedule, contentDescription = null, tint = TextForestMuted, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("${session.scheduledLabel} • ${session.durationMinutes} min", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(
+                imageVector = if (liveClass.isPublic) Icons.Rounded.Public else Icons.Rounded.Lock,
+                contentDescription = null,
+                tint = if (liveClass.isPublic) SoftEmerald else HeritageGold,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = if (liveClass.isPublic) {
+                    "Public Meeting — Open for all signed-in learners"
+                } else if (canJoin) {
+                    "Private Meeting — Unlocked via your enrollment"
+                } else {
+                    "Private Meeting — Enroll in ${liveClass.courseTitle.ifBlank { "this course" }} to join"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (liveClass.isPublic || canJoin) SoftEmerald else HeritageGold,
+                fontWeight = FontWeight.Medium
+            )
         }
-
-        if (session.updateNotice.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(StatusWarningBg)
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = StatusWarningText, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(session.updateNotice, style = MaterialTheme.typography.bodySmall, color = StatusWarningText)
-            }
+        if (liveClass.updateNotice.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(liveClass.updateNotice, style = MaterialTheme.typography.bodySmall, color = HeritageGold)
         }
-
-        if (isAttended) {
-            Spacer(Modifier.height(8.dp))
+        if (attended) {
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SoftEmerald, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(strings.attendanceMarked, style = MaterialTheme.typography.labelMedium, color = SoftEmerald, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.width(4.dp))
+                Text("Auto-Attendance logged (${liveClass.attendeeUids.size} attended)", style = MaterialTheme.typography.labelMedium, color = SoftEmerald, fontWeight = FontWeight.SemiBold)
             }
         }
-
-        if (isAuthorized && session.meetLink.isNotBlank() && session.status != "completed" && session.status != "cancelled") {
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = onJoinMeet,
-                colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("join_meet_btn_${session.id}")
-            ) {
-                Icon(Icons.Rounded.VideoCall, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(strings.joinGoogleMeet)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canJoin) {
+                Button(
+                    onClick = onJoinAudioRoom,
+                    enabled = liveClass.status != "cancelled",
+                    colors = ButtonDefaults.buttonColors(containerColor = CreamBeige, contentColor = DarkEmerald),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("join_meet_btn_${liveClass.id}")
+                ) {
+                    Icon(Icons.Rounded.VideoCall, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(strings.joinGoogleMeet, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Button(
+                    onClick = onEnrollToJoin,
+                    colors = ButtonDefaults.buttonColors(containerColor = CreamBeige, contentColor = DarkEmerald),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("enroll_to_join_btn_${liveClass.id}")
+                ) {
+                    Icon(Icons.Rounded.School, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Enroll to Join Private", fontWeight = FontWeight.Bold)
+                }
             }
-        } else if (!isAuthorized && session.status != "completed") {
-            Spacer(Modifier.height(10.dp))
-            StatusPill(
-                text = "Restricted to enrolled students",
-                containerColor = HeritageGoldSoft,
-                contentColor = HeritageGoldDark
-            )
+            OutlinedButton(
+                onClick = onToggleReminder,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, com.example.ui.theme.GlassBorderCream),
+                modifier = Modifier.height(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.NotificationsActive,
+                    contentDescription = "Reminder",
+                    tint = if (isReminded) CreamBeige else OnGlassInkMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

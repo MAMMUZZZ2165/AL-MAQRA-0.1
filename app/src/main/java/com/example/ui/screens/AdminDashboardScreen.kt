@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -33,15 +33,30 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HowToReg
+import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -55,7 +70,6 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -67,23 +81,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.ExternalIntents
 import com.example.data.model.AcademyConfig
 import com.example.data.model.Course
 import com.example.data.model.Enrollment
 import com.example.data.model.HalaqahGroup
 import com.example.data.model.LiveClass
 import com.example.data.model.PaymentRecord
-import com.example.data.model.Teacher
 import com.example.data.model.UserProfile
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.InstantSearchBar
@@ -91,52 +104,64 @@ import com.example.ui.components.ParchmentCard
 import com.example.ui.components.StatusPill
 import com.example.ui.i18n.AppStrings
 import com.example.ui.i18n.LocalAppStrings
-import com.example.ui.theme.DeepForestGreen
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import com.example.ui.theme.CreamBeige
+import com.example.ui.theme.CreamSandFill
+import com.example.ui.theme.DarkEmerald
 import com.example.ui.theme.EmeraldSoftTint
+import com.example.ui.theme.GlassBorderCream
 import com.example.ui.theme.HeritageGold
-import com.example.ui.theme.HeritageGoldDark
-import com.example.ui.theme.HeritageGoldSoft
-import com.example.ui.theme.ParchmentBorder
+import com.example.ui.theme.OliveGreen
+import com.example.ui.theme.OnDarkCreamMuted
+import com.example.ui.theme.OnGlassInkMuted
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SecondaryParchment
+import com.example.ui.theme.SmokedGlassBorderBottom
+import com.example.ui.theme.SmokedGlassPillFill
+import com.example.ui.theme.SmokedSheetSurface
+import com.example.ui.theme.SmokedSheetSurfaceElevated
 import com.example.ui.theme.SoftEmerald
+import com.example.ui.theme.StatusErrorText
 import com.example.ui.theme.StatusWarningBg
 import com.example.ui.theme.StatusWarningText
-import com.example.ui.theme.TextForestMuted
-import com.example.ui.theme.WarmParchment
 import com.example.viewmodel.AdminViewModel
 
 enum class AdminModule(val icon: ImageVector) {
     OVERVIEW(Icons.Rounded.Dashboard),
+    STAFF_ROLES(Icons.Rounded.ManageAccounts),
     STUDENTS(Icons.Rounded.People),
+    LOGIN_INFO(Icons.Rounded.Login),
     TEACHERS(Icons.Rounded.PersonAdd),
     COURSES(Icons.Rounded.School),
-    ENROLLMENTS(Icons.Rounded.HowToReg),
     GROUPS(Icons.Rounded.Groups),
     LIVE_CLASSES(Icons.Rounded.VideoCall),
+    ENROLLMENTS(Icons.Rounded.HowToReg),
     PAYMENTS(Icons.Rounded.ReceiptLong),
     INVITATIONS(Icons.Rounded.CardGiftcard),
     ATTENDANCE(Icons.Rounded.Checklist),
     ASSESSMENTS(Icons.Rounded.Quiz),
     CERTIFICATES(Icons.Rounded.WorkspacePremium),
     NOTIFICATIONS(Icons.Rounded.Campaign),
+    FEEDBACK(Icons.Rounded.RateReview),
     REPORTS(Icons.Rounded.Assessment),
     SETTINGS(Icons.Rounded.Settings);
 
     fun label(strings: AppStrings): String = when (this) {
         OVERVIEW -> strings.adminOverview
+        STAFF_ROLES -> strings.adminStaffRoles
         STUDENTS -> strings.adminStudents
+        LOGIN_INFO -> "Login Info"
         TEACHERS -> strings.adminTeachers
         COURSES -> strings.adminCourses
-        ENROLLMENTS -> strings.adminEnrollments
         GROUPS -> strings.adminGroups
         LIVE_CLASSES -> strings.adminLiveClasses
+        ENROLLMENTS -> strings.adminEnrollments
         PAYMENTS -> strings.adminPayments
         INVITATIONS -> strings.adminInvitations
         ATTENDANCE -> strings.adminAttendance
         ASSESSMENTS -> strings.adminAssessments
         CERTIFICATES -> strings.adminCertificates
         NOTIFICATIONS -> strings.adminNotifications
+        FEEDBACK -> "Feedback"
         REPORTS -> strings.adminReports
         SETTINGS -> strings.adminSettings
     }
@@ -146,9 +171,15 @@ enum class AdminModule(val icon: ImageVector) {
 fun AdminDashboardScreen(
     adminViewModel: AdminViewModel,
     academyConfig: AcademyConfig,
+    isPrimaryAdmin: Boolean,
+    isAdmin: Boolean,
+    isHod: Boolean,
+    dashboardMode: String = if (isAdmin) "admin" else "hod",
+    onJoinAudioRoom: (LiveClass) -> Unit = {},
     onBack: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val staffRoles by adminViewModel.allStaffRoles.collectAsStateWithLifecycle()
     val users by adminViewModel.allUsers.collectAsStateWithLifecycle()
     val courses by adminViewModel.allCourses.collectAsStateWithLifecycle()
     val groups by adminViewModel.allGroups.collectAsStateWithLifecycle()
@@ -160,31 +191,60 @@ fun AdminDashboardScreen(
     val certificates by adminViewModel.allCertificates.collectAsStateWithLifecycle()
     val invitations by adminViewModel.allInvitations.collectAsStateWithLifecycle()
     val notifications by adminViewModel.allNotifications.collectAsStateWithLifecycle()
+    val loginLogs by adminViewModel.allLoginLogs.collectAsStateWithLifecycle()
+    val feedbacks by adminViewModel.allFeedbacks.collectAsStateWithLifecycle()
 
-    var activeModule by remember { mutableStateOf(AdminModule.OVERVIEW) }
+    val isFullAdminView = isAdmin && dashboardMode != "hod"
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(WarmParchment)) {
+    val visibleModules = remember(isFullAdminView, isHod) {
+        if (isFullAdminView) {
+            AdminModule.entries
+        } else {
+            listOf(
+                AdminModule.OVERVIEW,
+                AdminModule.LIVE_CLASSES,
+                AdminModule.ATTENDANCE,
+                AdminModule.ASSESSMENTS
+            )
+        }
+    }
+
+    var activeModule by remember(visibleModules) { mutableStateOf(visibleModules.first()) }
+    if (activeModule !in visibleModules) {
+        activeModule = visibleModules.first()
+    }
+
+    val panelTitle = when {
+        dashboardMode == "hod" -> "HOD Dashboard"
+        isPrimaryAdmin -> strings.drawerAdminPanel
+        isAdmin -> "Co-Admin Dashboard"
+        else -> "HOD Dashboard"
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isWide = maxWidth >= 720.dp
 
         Row(modifier = Modifier.fillMaxSize()) {
             if (isWide) {
                 NavigationRail(
-                    containerColor = PureWhite,
+                    containerColor = DarkEmerald,
                     modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState())
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = DeepForestGreen)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = CreamBeige)
                     }
-                    AdminModule.entries.forEach { module ->
+                    visibleModules.forEach { module ->
                         NavigationRailItem(
                             selected = activeModule == module,
                             onClick = { activeModule = module },
                             icon = { Icon(module.icon, contentDescription = module.label(strings)) },
                             label = { Text(module.label(strings), maxLines = 1) },
                             colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = DeepForestGreen,
-                                selectedTextColor = DeepForestGreen,
-                                indicatorColor = EmeraldSoftTint
+                                selectedIconColor = DarkEmerald,
+                                selectedTextColor = CreamBeige,
+                                unselectedIconColor = OnDarkCreamMuted,
+                                unselectedTextColor = OnDarkCreamMuted,
+                                indicatorColor = CreamBeige
                             )
                         )
                     }
@@ -192,8 +252,8 @@ fun AdminDashboardScreen(
             }
 
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                // Admin Top Banner
-                Surface(color = DeepForestGreen, shadowElevation = 2.dp) {
+                // Admin / HOD Top Banner (Dark Emerald Canopy)
+                Surface(color = DarkEmerald, shadowElevation = 2.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -202,69 +262,96 @@ fun AdminDashboardScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!isWide) {
                                 IconButton(onClick = onBack) {
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = PureWhite)
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = CreamBeige)
                                 }
                             }
-                            Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = HeritageGold)
+                            Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = CreamBeige)
                             Spacer(Modifier.width(8.dp))
                             Column {
-                                Text(strings.drawerAdminPanel, style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.Bold)
-                                Text(activeModule.label(strings), style = MaterialTheme.typography.labelSmall, color = SecondaryParchment)
+                                Text(panelTitle, style = MaterialTheme.typography.titleMedium, color = CreamBeige, fontWeight = FontWeight.Bold)
+                                Text(activeModule.label(strings), style = MaterialTheme.typography.labelSmall, color = OnDarkCreamMuted)
                             }
                         }
-                        OutlinedButton(
-                            onClick = { adminViewModel.seedDefaults() },
-                            shape = RoundedCornerShape(10.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, HeritageGold)
-                        ) {
-                            Icon(Icons.Rounded.Sync, contentDescription = null, tint = HeritageGold, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Sync", color = PureWhite, style = MaterialTheme.typography.labelMedium)
+                        if (isAdmin) {
+                            OutlinedButton(
+                                onClick = { adminViewModel.seedDefaults() },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, CreamBeige.copy(alpha = 0.45f))
+                            ) {
+                                Icon(Icons.Rounded.Sync, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Sync", color = CreamBeige, style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                 }
 
-                // Compact Phone Scrollable Module Chips
+                // Compact Phone Scrollable Module Chips (Dark Smoked Glass Bar)
                 if (!isWide) {
                     LazyRow(
-                        modifier = Modifier.fillMaxWidth().background(PureWhite).padding(vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().background(SmokedSheetSurface.copy(alpha = 0.88f)).padding(vertical = 8.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(AdminModule.entries) { module ->
+                        items(visibleModules) { module ->
+                            val isSelected = activeModule == module
                             FilterChip(
-                                selected = activeModule == module,
+                                selected = isSelected,
                                 onClick = { activeModule = module },
                                 leadingIcon = { Icon(module.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 label = { Text(module.label(strings)) },
                                 modifier = Modifier.testTag("admin_chip_${module.name.lowercase()}"),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = DeepForestGreen,
-                                    selectedLabelColor = PureWhite,
-                                    selectedLeadingIconColor = HeritageGold
+                                    containerColor = SmokedGlassPillFill,
+                                    labelColor = CreamBeige,
+                                    iconColor = CreamBeige,
+                                    selectedContainerColor = CreamBeige,
+                                    selectedLabelColor = DarkEmerald,
+                                    selectedLeadingIconColor = DarkEmerald
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isSelected,
+                                    borderColor = GlassBorderCream,
+                                    selectedBorderColor = CreamBeige
                                 )
                             )
                         }
                     }
-                    HorizontalDivider(color = ParchmentBorder)
+                    HorizontalDivider(color = SmokedGlassBorderBottom)
                 }
 
                 // Module Content
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (activeModule) {
-                        AdminModule.OVERVIEW -> AdminOverviewPanel(users, courses, groups, enrollments, payments, liveClasses)
-                        AdminModule.STUDENTS -> AdminStudentsPanel(users)
-                        AdminModule.TEACHERS -> AdminTeachersPanel(teachers, adminViewModel)
+                        AdminModule.OVERVIEW -> AdminOverviewPanel(
+                            users = users,
+                            courses = courses,
+                            groups = groups,
+                            enrollments = enrollments,
+                            payments = payments,
+                            liveClasses = liveClasses,
+                            academyConfig = academyConfig,
+                            isAdmin = isAdmin,
+                            onToggleQuran = { enabled -> adminViewModel.toggleQuranEnabled(academyConfig, enabled) },
+                            onToggleSpecialDay = { enabled -> adminViewModel.toggleSpecialDayEnabled(academyConfig, enabled) },
+                            onToggleDailyQuotes = { enabled -> adminViewModel.toggleDailyQuotesEnabled(academyConfig, enabled) }
+                        )
+                        AdminModule.STAFF_ROLES -> AdminStaffRolesPanel(staffRoles, isPrimaryAdmin, isAdmin, adminViewModel)
+                        AdminModule.STUDENTS -> AdminStudentsPanel(users, groups, adminViewModel)
+                        AdminModule.LOGIN_INFO -> AdminLoginInfoPanel(loginLogs, users, adminViewModel)
+                        AdminModule.TEACHERS -> AdminTeachersPanel(teachers, staffRoles, adminViewModel)
                         AdminModule.COURSES -> AdminCoursesPanel(courses, adminViewModel)
                         AdminModule.ENROLLMENTS -> AdminEnrollmentsPanel(enrollments, groups, adminViewModel)
                         AdminModule.GROUPS -> AdminGroupsPanel(groups, users, adminViewModel)
-                        AdminModule.LIVE_CLASSES -> AdminLiveClassesPanel(liveClasses, users, adminViewModel)
+                        AdminModule.LIVE_CLASSES -> AdminLiveClassesPanel(liveClasses, users, groups, adminViewModel, onJoinAudioRoom)
                         AdminModule.PAYMENTS -> AdminPaymentsPanel(payments, adminViewModel)
                         AdminModule.INVITATIONS -> AdminInvitationsPanel(invitations, adminViewModel)
-                        AdminModule.ATTENDANCE -> AdminAttendancePanel(liveClasses, users)
+                        AdminModule.ATTENDANCE -> AdminAttendancePanel(liveClasses, users, adminViewModel)
                         AdminModule.ASSESSMENTS -> AdminAssessmentsPanel(assessments, users, adminViewModel)
                         AdminModule.CERTIFICATES -> AdminCertificatesPanel(certificates, users, adminViewModel)
                         AdminModule.NOTIFICATIONS -> AdminNotificationsPanel(notifications, users, adminViewModel)
+                        AdminModule.FEEDBACK -> AdminFeedbackPanel(feedbacks, adminViewModel)
                         AdminModule.REPORTS -> AdminReportsPanel(users, enrollments, payments, liveClasses, certificates)
                         AdminModule.SETTINGS -> AdminSettingsPanel(academyConfig, adminViewModel)
                     }
@@ -281,16 +368,152 @@ private fun AdminOverviewPanel(
     groups: List<HalaqahGroup>,
     enrollments: List<Enrollment>,
     payments: List<PaymentRecord>,
-    liveClasses: List<LiveClass>
+    liveClasses: List<LiveClass>,
+    academyConfig: AcademyConfig,
+    isAdmin: Boolean,
+    onToggleQuran: (Boolean) -> Unit,
+    onToggleSpecialDay: (Boolean) -> Unit,
+    onToggleDailyQuotes: (Boolean) -> Unit
 ) {
     val verifiedRevenue = remember(payments) { payments.filter { it.status == "verified" }.sumOf { it.amountInr } }
     val pendingPayments = remember(payments) { payments.count { it.status == "pending" } }
     val pendingEnrollments = remember(enrollments) { enrollments.count { it.status == "pending_verification" } }
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (isAdmin) {
+            item {
+                ParchmentCard(
+                    borderColor = if (academyConfig.quranEnabled) CreamBeige.copy(alpha = 0.65f) else GlassBorderCream
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.AutoStories, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Mishary Qur'an Offline MP3 Audio",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (academyConfig.quranEnabled) "ON — Visible in Side Panel for offline listening"
+                                    else "OFF — Hidden from students, available in Side Panel for Admin",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OnGlassInkMuted
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = academyConfig.quranEnabled,
+                            onCheckedChange = onToggleQuran,
+                            modifier = Modifier.testTag("admin_quran_toggle"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = DarkEmerald,
+                                checkedTrackColor = CreamBeige,
+                                uncheckedThumbColor = CreamBeige,
+                                uncheckedTrackColor = SmokedGlassPillFill,
+                                uncheckedBorderColor = GlassBorderCream
+                            )
+                        )
+                    }
+                }
+            }
+            item {
+                ParchmentCard(
+                    borderColor = if (academyConfig.specialDayEnabled) CreamBeige.copy(alpha = 0.65f) else GlassBorderCream
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.NightsStay, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Special Day Banner (Home)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (academyConfig.specialDayEnabled) "ON — Jumu'ah / Hijri / Special Day card visible on Home"
+                                    else "OFF — Hidden from the Home page",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OnGlassInkMuted
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = academyConfig.specialDayEnabled,
+                            onCheckedChange = onToggleSpecialDay,
+                            modifier = Modifier.testTag("admin_special_day_toggle"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = DarkEmerald,
+                                checkedTrackColor = CreamBeige,
+                                uncheckedThumbColor = CreamBeige,
+                                uncheckedTrackColor = SmokedGlassPillFill,
+                                uncheckedBorderColor = GlassBorderCream
+                            )
+                        )
+                    }
+                }
+            }
+            item {
+                ParchmentCard(
+                    borderColor = if (academyConfig.dailyQuotesEnabled) CreamBeige.copy(alpha = 0.65f) else GlassBorderCream
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(26.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Daily Qur'an Quotes (Home)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = PureWhite,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (academyConfig.dailyQuotesEnabled) "ON — Auto-sliding Qur'an & Tajweed quotes visible on Home"
+                                    else "OFF — Hidden from the Home page",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OnGlassInkMuted
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = academyConfig.dailyQuotesEnabled,
+                            onCheckedChange = onToggleDailyQuotes,
+                            modifier = Modifier.testTag("admin_daily_quotes_toggle"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = DarkEmerald,
+                                checkedTrackColor = CreamBeige,
+                                uncheckedThumbColor = CreamBeige,
+                                uncheckedTrackColor = SmokedGlassPillFill,
+                                uncheckedBorderColor = GlassBorderCream
+                            )
+                        )
+                    }
+                }
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AdminKpiCard("Students", "${users.size}", Modifier.weight(1f))
@@ -309,7 +532,6 @@ private fun AdminOverviewPanel(
                 AdminKpiCard("Live Sessions", "${liveClasses.size}", Modifier.weight(1f))
             }
         }
-        // Native Compose Canvas Bar Chart
         item {
             val metrics = listOf(
                 "Students" to users.size.toFloat(),
@@ -320,8 +542,8 @@ private fun AdminOverviewPanel(
             )
             val maxVal = (metrics.maxOfOrNull { it.second } ?: 1f).coerceAtLeast(1f)
             ParchmentCard {
-                Text("Academy Activity Snapshot", style = MaterialTheme.typography.titleMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                Text("Pending Enrollment Reviews: $pendingEnrollments", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
+                Text("Academy Activity Snapshot", style = MaterialTheme.typography.titleMedium, color = PureWhite, fontWeight = FontWeight.Bold)
+                Text("Pending Enrollment Reviews: $pendingEnrollments", style = MaterialTheme.typography.bodySmall, color = OnGlassInkMuted)
                 Spacer(Modifier.height(14.dp))
                 Canvas(modifier = Modifier.fillMaxWidth().height(140.dp)) {
                     val count = metrics.size
@@ -333,10 +555,10 @@ private fun AdminOverviewPanel(
                         val left = idx * slotWidth + (slotWidth - barWidth) / 2f
                         val top = size.height - barHeight
                         drawRoundRect(
-                            color = if (idx % 2 == 0) DeepForestGreen else SoftEmerald,
+                            color = if (idx % 2 == 0) CreamBeige else HeritageGold,
                             topLeft = Offset(left, top),
                             size = Size(barWidth, barHeight),
-                            cornerRadius = CornerRadius(10f, 10f)
+                            cornerRadius = CornerRadius(12f, 12f)
                         )
                     }
                 }
@@ -344,8 +566,8 @@ private fun AdminOverviewPanel(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     metrics.forEach { (label, value) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${value.toInt()}", style = MaterialTheme.typography.labelMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                            Text(label, style = MaterialTheme.typography.labelSmall, color = TextForestMuted)
+                            Text("${value.toInt()}", style = MaterialTheme.typography.labelMedium, color = PureWhite, fontWeight = FontWeight.Bold)
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = OnGlassInkMuted)
                         }
                     }
                 }
@@ -357,129 +579,284 @@ private fun AdminOverviewPanel(
 @Composable
 private fun AdminKpiCard(title: String, value: String, modifier: Modifier = Modifier) {
     ParchmentCard(modifier = modifier) {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = TextForestMuted)
+        Text(title, style = MaterialTheme.typography.labelMedium, color = OnGlassInkMuted)
         Spacer(Modifier.height(4.dp))
-        Text(value, style = MaterialTheme.typography.headlineSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.headlineSmall, color = PureWhite, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun AdminStudentsPanel(users: List<UserProfile>) {
+private fun AdminStudentsPanel(
+    users: List<UserProfile>,
+    groups: List<HalaqahGroup>,
+    vm: AdminViewModel
+) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
+    var assigningUser by remember { mutableStateOf<UserProfile?>(null) }
+
+    val usersWithWhatsApp = remember(users) {
+        users.filter { it.whatsappNumber.isNotBlank() || it.phone.isNotBlank() }
+    }
     val filtered = remember(users, query) {
         if (query.isBlank()) users
         else users.filter {
-            it.displayName.contains(query, true) || it.email.contains(query, true) || it.phone.contains(query, true)
+            it.displayName.contains(query, true) ||
+                it.email.contains(query, true) ||
+                it.phone.contains(query, true) ||
+                it.whatsappNumber.contains(query, true) ||
+                it.gender.contains(query, true) ||
+                it.assignedGroupIds.any { gid -> gid.contains(query, true) }
         }
     }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { InstantSearchBar(query, { query = it }, "Search students by name, email or phone...") }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = CreamBeige,
+        unfocusedBorderColor = GlassBorderCream,
+        focusedContainerColor = SmokedSheetSurfaceElevated,
+        unfocusedContainerColor = SmokedGlassPillFill,
+        focusedTextColor = PureWhite,
+        unfocusedTextColor = PureWhite,
+        focusedLabelColor = CreamBeige,
+        unfocusedLabelColor = OnGlassInkMuted,
+        cursorColor = CreamBeige
+    )
+
+    assigningUser?.let { target ->
+        var groupIdsText by remember(target.userId) {
+            mutableStateOf(target.assignedGroupIds.joinToString(", "))
+        }
+        AlertDialog(
+            onDismissRequest = { assigningUser = null },
+            containerColor = SmokedSheetSurface,
+            title = {
+                Text(
+                    text = "Assign Group IDs",
+                    color = PureWhite,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${target.displayName.ifBlank { target.email }} (${target.gender.ifBlank { "Gender unset" }})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnGlassInkMuted
+                    )
+                    OutlinedTextField(
+                        value = groupIdsText,
+                        onValueChange = { groupIdsText = it },
+                        label = { Text("Group IDs (comma separated)") },
+                        placeholder = { Text("e.g. GRP-01, HIFZ-A") },
+                        singleLine = true,
+                        colors = fieldColors,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("assign_group_ids_input")
+                    )
+                    if (groups.isNotEmpty()) {
+                        Text(
+                            text = "Tap a group to add/remove:",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CreamBeige,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        val currentList = groupIdsText.split(",").map { it.trim().uppercase() }.filter { it.isNotBlank() }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(groups, key = { it.id }) { g ->
+                                val code = g.groupCode.ifBlank { g.id }.uppercase()
+                                val selected = currentList.any { it.equals(code, ignoreCase = true) || it.equals(g.id, ignoreCase = true) }
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        val updated = if (selected) {
+                                            currentList.filterNot { it.equals(code, ignoreCase = true) || it.equals(g.id, ignoreCase = true) }
+                                        } else {
+                                            (currentList + code).distinct()
+                                        }
+                                        groupIdsText = updated.joinToString(", ")
+                                    },
+                                    label = {
+                                        Text("${code}${if (g.gender.isNotBlank() && g.gender != "All") " • ${g.gender}" else ""}")
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = SmokedGlassPillFill,
+                                        labelColor = CreamBeige,
+                                        selectedContainerColor = CreamBeige,
+                                        selectedLabelColor = DarkEmerald
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selected,
+                                        borderColor = GlassBorderCream,
+                                        selectedBorderColor = CreamBeige
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleaned = groupIdsText.split(",")
+                            .map { it.trim().uppercase() }
+                            .filter { it.isNotBlank() }
+                            .distinct()
+                        vm.updateStudentAssignedGroups(target.userId.ifBlank { target.id }, cleaned)
+                        assigningUser = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CreamBeige, contentColor = DarkEmerald),
+                    modifier = Modifier.testTag("save_assigned_groups_btn")
+                ) { Text("Save Group IDs", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { assigningUser = null }) {
+                    Text("Cancel", color = CreamBeige, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            ParchmentCard(borderColor = GlassBorderCream) {
+                Text(
+                    text = "Collected WhatsApp Directory (${usersWithWhatsApp.size} / ${users.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = PureWhite,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Export all onboarding WhatsApp numbers, genders, emails, and assigned Group IDs for academy broadcasts.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = OnGlassInkMuted
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val csv = buildString {
+                                appendLine("Name,Gender,WhatsApp,Email,Role,AssignedGroupIds")
+                                users.forEach { u ->
+                                    val wa = u.whatsappNumber.ifBlank { u.phone }.replace(",", " ")
+                                    val nm = u.displayName.replace(",", " ")
+                                    val gIds = u.assignedGroupIds.joinToString("|")
+                                    appendLine("$nm,${u.gender},$wa,${u.email},${u.role},$gIds")
+                                }
+                            }
+                            ExternalIntents.shareText(context, "AL MAQRA WhatsApp Student Directory", csv)
+                        },
+                        enabled = users.isNotEmpty(),
+                        colors = ButtonDefaults.buttonColors(containerColor = CreamBeige, contentColor = DarkEmerald),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).testTag("admin_export_whatsapp_btn")
+                    ) {
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Export CSV", maxLines = 1, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val numbers = usersWithWhatsApp
+                                .map { u -> "${u.displayName.ifBlank { "Student" }}: ${u.whatsappNumber.ifBlank { u.phone }}" }
+                                .joinToString("\n")
+                            ExternalIntents.copyToClipboard(context, "AL MAQRA WhatsApp Numbers", numbers)
+                        },
+                        enabled = usersWithWhatsApp.isNotEmpty(),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, GlassBorderCream),
+                        modifier = Modifier.weight(1f).testTag("admin_copy_whatsapp_btn")
+                    ) {
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Copy Numbers", color = CreamBeige, maxLines = 1)
+                    }
+                }
+            }
+        }
+        item { InstantSearchBar(query, { query = it }, "Search students by name, email, WhatsApp, gender, or Group ID...") }
         if (filtered.isEmpty()) {
             item { EmptyStateCard(Icons.Rounded.People, "No students found", "Signed-in learners appear here automatically.") }
         } else {
             items(filtered, key = { it.id }) { u ->
+                val waNumber = u.whatsappNumber.ifBlank { u.phone }
                 ParchmentCard {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(u.displayName.ifBlank { "Unnamed Learner" }, style = MaterialTheme.typography.titleSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                        StatusPill(u.role.replaceFirstChar { it.uppercaseChar() })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = u.displayName.ifBlank { "Unnamed Learner" },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PureWhite,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (u.gender.isNotBlank()) {
+                                StatusPill(u.gender, SmokedGlassPillFill, CreamBeige)
+                            }
+                            StatusPill(u.role.replaceFirstChar { it.uppercaseChar() })
+                        }
                     }
-                    Text(u.email, style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
-                    Text("Phone: ${u.phone.ifBlank { "Not set" }} • Reading: ${u.totalReadingMinutes}m • Credit: ₹${u.referralCreditsInr}", style = MaterialTheme.typography.labelSmall, color = TextForestMuted)
+                    Text(u.email, style = MaterialTheme.typography.bodySmall, color = OnGlassInkMuted)
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "WhatsApp: ${waNumber.ifBlank { "Not set" }}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = CreamBeige,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Group IDs: ${u.assignedGroupIds.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Unassigned"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = OnGlassInkMuted
+                            )
+                            Text(
+                                text = "Reading: ${u.totalReadingMinutes}m • Credit: ₹${u.referralCreditsInr}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = OnGlassInkMuted
+                            )
+                        }
+                        if (waNumber.isNotBlank()) {
+                            IconButton(
+                                onClick = {
+                                    ExternalIntents.openWhatsApp(
+                                        context = context,
+                                        phoneNumber = waNumber,
+                                        message = "Assalamu Alaikum ${u.displayName}, reaching out from AL MAQRA Academy."
+                                    )
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Chat, contentDescription = "WhatsApp student", tint = CreamBeige)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { assigningUser = u },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, GlassBorderCream),
+                        modifier = Modifier.fillMaxWidth().testTag("assign_groups_btn_${u.id}")
+                    ) {
+                        Icon(Icons.Rounded.GroupAdd, contentDescription = null, tint = CreamBeige, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Assign Group IDs", color = CreamBeige, fontWeight = FontWeight.SemiBold)
+                    }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminTeachersPanel(teachers: List<Teacher>, vm: AdminViewModel) {
-    var name by remember { mutableStateOf("") }
-    var spec by remember { mutableStateOf("") }
-    var langs by remember { mutableStateOf("English, Malayalam, Arabic") }
-    var country by remember { mutableStateOf("India") }
-
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            ParchmentCard {
-                Text("Add Teacher", style = MaterialTheme.typography.titleMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(name, { name = it }, label = { Text("Teacher Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(spec, { spec = it }, label = { Text("Specialization (Tajweed / Hifz)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(langs, { langs = it }, label = { Text("Languages") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(country, { country = it }, label = { Text("Country") }, singleLine = true, modifier = Modifier.weight(0.7f))
-                }
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = {
-                        if (name.isBlank()) return@Button
-                        vm.createTeacher(name.trim(), spec.trim(), langs.trim(), country.trim())
-                        name = ""; spec = ""
-                    },
-                    enabled = name.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Save Teacher") }
-            }
-        }
-        items(teachers, key = { it.id }) { t ->
-            ParchmentCard {
-                Text(t.name, style = MaterialTheme.typography.titleSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                Text("${t.specialization} • ${t.languages} • ${t.country}", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminCoursesPanel(courses: List<Course>, vm: AdminViewModel) {
-    var title by remember { mutableStateOf("") }
-    var arabic by remember { mutableStateOf("") }
-    var level by remember { mutableStateOf("Beginner") }
-    var teacher by remember { mutableStateOf("Al Shaikh Salman") }
-    var groupFee by remember { mutableStateOf("1000") }
-    var indFee by remember { mutableStateOf("1500") }
-
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            ParchmentCard {
-                Text("Publish New Course", style = MaterialTheme.typography.titleMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(title, { title = it }, label = { Text("Course Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(arabic, { arabic = it }, label = { Text("Arabic Title (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(level, { level = it }, label = { Text("Level") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(teacher, { teacher = it }, label = { Text("Teacher") }, singleLine = true, modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(groupFee, { groupFee = it.filter(Char::isDigit) }, label = { Text("Group ₹/mo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                    OutlinedTextField(indFee, { indFee = it.filter(Char::isDigit) }, label = { Text("1-on-1 ₹/mo") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = {
-                        if (title.isBlank()) return@Button
-                        vm.createCourse(title.trim(), arabic.trim(), "Qur'an Program", level.trim(), teacher.trim(), groupFee.toLongOrNull() ?: 1000L, indFee.toLongOrNull() ?: 1500L)
-                        title = ""; arabic = ""
-                    },
-                    enabled = title.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Create Course") }
-            }
-        }
-        items(courses, key = { it.id }) { c ->
-            ParchmentCard {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(c.title, style = MaterialTheme.typography.titleSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                    StatusPill("₹${c.groupFeeInr} / ₹${c.individualFeeInr}")
-                }
-                Text("${c.level} • ${c.teacherName}", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
             }
         }
     }
@@ -487,165 +864,86 @@ private fun AdminCoursesPanel(courses: List<Course>, vm: AdminViewModel) {
 
 @Composable
 private fun AdminEnrollmentsPanel(enrollments: List<Enrollment>, groups: List<HalaqahGroup>, vm: AdminViewModel) {
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var pendingDelete by remember { mutableStateOf<Enrollment?>(null) }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = CreamBeige,
+        unfocusedBorderColor = GlassBorderCream,
+        focusedContainerColor = SmokedSheetSurfaceElevated,
+        unfocusedContainerColor = SmokedGlassPillFill,
+        focusedTextColor = PureWhite,
+        unfocusedTextColor = PureWhite,
+        focusedLabelColor = CreamBeige,
+        unfocusedLabelColor = OnGlassInkMuted,
+        cursorColor = CreamBeige
+    )
+
+    pendingDelete?.let { enr ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            containerColor = SmokedSheetSurface,
+            title = { Text("Delete Enrollment?", color = PureWhite, fontWeight = FontWeight.Bold) },
+            text = { Text("Permanently remove ${enr.studentName}'s registration for ${enr.courseTitle}?", color = OnGlassInkMuted) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        vm.deleteEnrollment(enr.id)
+                        pendingDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = StatusErrorText, contentColor = DarkEmerald)
+                ) { Text("Delete", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel", color = CreamBeige, fontWeight = FontWeight.SemiBold) }
+            }
+        )
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         if (enrollments.isEmpty()) {
             item { EmptyStateCard(Icons.Rounded.HowToReg, "No enrollments yet", "Student enrollment requests appear here for assessment and allocation.") }
         } else {
             items(enrollments, key = { it.id }) { enr ->
                 var feedback by remember(enr.id) { mutableStateOf(enr.assessmentFeedback) }
                 ParchmentCard {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${enr.studentName} • ${enr.courseTitle}", style = MaterialTheme.typography.titleSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                        StatusPill(
-                            text = enr.status.replace('_', ' '),
-                            containerColor = if (enr.status == "allocated") EmeraldSoftTint else StatusWarningBg,
-                            contentColor = if (enr.status == "allocated") DeepForestGreen else StatusWarningText
-                        )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("${enr.studentName} • ${enr.courseTitle}", style = MaterialTheme.typography.titleSmall, color = PureWhite, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            StatusPill(
+                                text = enr.status.replace('_', ' '),
+                                containerColor = if (enr.status == "allocated") EmeraldSoftTint else StatusWarningBg,
+                                contentColor = if (enr.status == "allocated") SoftEmerald else StatusWarningText
+                            )
+                            IconButton(onClick = { pendingDelete = enr }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete Enrollment", tint = StatusErrorText, modifier = Modifier.size(18.dp))
+                            }
+                        }
                     }
-                    Text("${enr.feePlan.uppercase()} (₹${enr.amountInr}) • ${enr.studentPhone} • ${enr.preferredTiming}", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
+                    Text("${enr.feePlan.uppercase()} (₹${enr.amountInr}) • ${enr.studentPhone} • ${enr.preferredTiming}", style = MaterialTheme.typography.bodySmall, color = OnGlassInkMuted)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = feedback,
                         onValueChange = { feedback = it },
                         label = { Text("Assessment Feedback / Allocation Note") },
                         singleLine = true,
+                        colors = fieldColors,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { vm.updateEnrollment(enr, "assessment_scheduled", feedback.ifBlank { "Assessment interview scheduled." }, enr.allocatedGroupId) },
+                            border = BorderStroke(1.dp, GlassBorderCream),
                             modifier = Modifier.weight(1f)
-                        ) { Text("Assess", color = DeepForestGreen) }
+                        ) { Text("Assess", color = CreamBeige, fontWeight = FontWeight.SemiBold) }
                         Button(
                             onClick = { vm.updateEnrollment(enr, "allocated", feedback.ifBlank { "Allocated to class batch." }, groups.firstOrNull()?.id.orEmpty()) },
-                            colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
+                            colors = ButtonDefaults.buttonColors(containerColor = CreamBeige, contentColor = DarkEmerald),
                             modifier = Modifier.weight(1f)
-                        ) { Text("Allocate") }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminGroupsPanel(groups: List<HalaqahGroup>, users: List<UserProfile>, vm: AdminViewModel) {
-    var name by remember { mutableStateOf("") }
-    var teacher by remember { mutableStateOf("Al Shaikh Salman") }
-    var focus by remember { mutableStateOf("Tajweed Basics") }
-    var language by remember { mutableStateOf("English & Malayalam") }
-    var schedule by remember { mutableStateOf("Mon, Wed, Fri • 8:00 PM") }
-    var isPublic by remember { mutableStateOf(true) }
-
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            ParchmentCard {
-                Text("Create Halaqah Group", style = MaterialTheme.typography.titleMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(name, { name = it }, label = { Text("Group Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(teacher, { teacher = it }, label = { Text("Teacher") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(focus, { focus = it }, label = { Text("Course Focus") }, singleLine = true, modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(language, { language = it }, label = { Text("Language") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(schedule, { schedule = it }, label = { Text("Schedule") }, singleLine = true, modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (isPublic) "Public (Discoverable)" else "Private (Assigned Students Only)", style = MaterialTheme.typography.bodyMedium, color = DeepForestGreen)
-                    Switch(checked = isPublic, onCheckedChange = { isPublic = it }, colors = SwitchDefaults.colors(checkedThumbColor = PureWhite, checkedTrackColor = DeepForestGreen))
-                }
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        if (name.isBlank()) return@Button
-                        val memberUids = if (isPublic) emptyList() else users.map { it.userId }.filter { it.isNotBlank() }
-                        vm.createGroup(name.trim(), "", teacher.trim(), focus.trim(), language.trim(), "All Levels", schedule.trim(), isPublic, memberUids)
-                        name = ""
-                    },
-                    enabled = name.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Create Group") }
-            }
-        }
-        items(groups, key = { it.id }) { g ->
-            ParchmentCard {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(g.name, style = MaterialTheme.typography.titleSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                    StatusPill(if (g.publicGroup) "Public" else "Private", if (g.publicGroup) EmeraldSoftTint else HeritageGoldSoft, if (g.publicGroup) DeepForestGreen else HeritageGoldDark)
-                }
-                Text("${g.teacherName} • ${g.schedule} • ${g.memberCount} members", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdminLiveClassesPanel(liveClasses: List<LiveClass>, users: List<UserProfile>, vm: AdminViewModel) {
-    var title by remember { mutableStateOf("") }
-    var teacher by remember { mutableStateOf("Al Shaikh Salman") }
-    var course by remember { mutableStateOf("Tajweed Basics") }
-    var timeLabel by remember { mutableStateOf("Tomorrow • 8:30 PM IST") }
-    var meetLink by remember { mutableStateOf("https://meet.google.com/") }
-    var status by remember { mutableStateOf("upcoming") }
-
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            ParchmentCard {
-                Text("Schedule Live Google Meet Class", style = MaterialTheme.typography.titleMedium, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(title, { title = it }, label = { Text("Session Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(teacher, { teacher = it }, label = { Text("Teacher") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(course, { course = it }, label = { Text("Course") }, singleLine = true, modifier = Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(timeLabel, { timeLabel = it }, label = { Text("Date & Time Label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                OutlinedTextField(meetLink, { meetLink = it }, label = { Text("Google Meet URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("upcoming", "ongoing").forEach { s ->
-                        FilterChip(selected = status == s, onClick = { status = s }, label = { Text(s.replaceFirstChar { it.uppercaseChar() }) })
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        if (title.isBlank()) return@Button
-                        val uids = users.map { it.userId }.filter { it.isNotBlank() }
-                        vm.scheduleLiveClass(title.trim(), teacher.trim(), course.trim(), timeLabel.trim(), 45L, status, meetLink.trim(), uids, "")
-                        title = ""
-                    },
-                    enabled = title.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Publish Live Class (${users.size} Students Authorized)") }
-            }
-        }
-        items(liveClasses, key = { it.id }) { lc ->
-            ParchmentCard {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(lc.title, style = MaterialTheme.typography.titleSmall, color = DeepForestGreen, fontWeight = FontWeight.Bold)
-                    StatusPill(lc.status.uppercase())
-                }
-                Text("${lc.teacherName} • ${lc.scheduledLabel} • Attended: ${lc.attendeeUids.size}", style = MaterialTheme.typography.bodySmall, color = TextForestMuted)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { vm.updateLiveClassStatus(lc.id, "ongoing", "Class is live now — join via Google Meet.") }, modifier = Modifier.weight(1f)) {
-                        Text("Go Live", color = DeepForestGreen)
-                    }
-                    OutlinedButton(onClick = { vm.updateLiveClassStatus(lc.id, "completed", "") }, modifier = Modifier.weight(1f)) {
-                        Text("Complete", color = DeepForestGreen)
-                    }
-                    OutlinedButton(onClick = { vm.updateLiveClassStatus(lc.id, "rescheduled", "Rescheduled by academy admin.") }, modifier = Modifier.weight(1f)) {
-                        Text("Reschedule", color = StatusWarningText)
+                        ) { Text("Allocate", fontWeight = FontWeight.Bold) }
                     }
                 }
             }

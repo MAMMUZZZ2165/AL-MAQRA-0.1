@@ -1,10 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,540 +21,949 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.VideoCall
-import androidx.compose.material.icons.rounded.VolunteerActivism
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.VideoCall
+import androidx.compose.material.icons.outlined.VolunteerActivism
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.core.ExternalIntents
-import com.example.data.model.AcademyCatalogDefaults
+import com.example.core.DailyQuotesCodec
+import com.example.core.IslamicSpecialDays
+import com.example.core.QuranProgressTracker
 import com.example.data.model.AcademyConfig
-import com.example.data.model.Enrollment
+import com.example.data.model.FeedbackEntry
 import com.example.data.model.JuzProgress
 import com.example.data.model.LiveClass
 import com.example.data.model.UserProfile
-import com.example.ui.components.IslamicGeometricPatternOverlay
-import com.example.ui.components.ParchmentCard
-import com.example.ui.components.PulsingLiveDot
+import com.example.ui.components.DailyGoalConfigSheet
+import com.example.ui.components.DailyProgressGoalCard
+import com.example.ui.components.FullQuranKhatmCard
+import com.example.ui.components.GlassBentoCard
+import com.example.ui.components.GlassSearchPill
+import com.example.ui.components.GlassTooltipAlign
+import com.example.ui.components.GlassTooltipAnchor
+import com.example.ui.components.GlassTooltipPlacement
+import com.example.ui.components.KhatmTargetConfigSheet
+import com.example.ui.components.LocalPrimaryTooltipTour
+import com.example.ui.components.PrimaryTooltipIds
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.components.StatusPill
-import com.example.ui.components.UserAvatar
+import com.example.ui.components.glassDropShadow
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.AmiriArabic
-import com.example.ui.theme.DeepForestGreen
-import com.example.ui.theme.EmeraldSoftTint
-import com.example.ui.theme.HeritageGold
-import com.example.ui.theme.HeritageGoldDark
-import com.example.ui.theme.HeritageGoldSoft
+import com.example.ui.theme.ChampagneGold
+import com.example.ui.theme.CreamBeige
+import com.example.ui.theme.DarkEmerald
+import com.example.ui.theme.GlassBorderCream
+import com.example.ui.theme.GlassBorderSpecular
+import com.example.ui.theme.OnDarkCream
+import com.example.ui.theme.OnDarkCreamMuted
+import com.example.ui.theme.OnGlassInk
+import com.example.ui.theme.OnGlassInkMuted
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SecondaryParchment
-import com.example.ui.theme.SoftEmerald
-import com.example.ui.theme.TextForestMuted
+import com.example.ui.theme.SmokedGlassBorderBottom
+import com.example.ui.theme.SmokedGlassBorderTop
+import com.example.ui.theme.SmokedGlassBottom
+import com.example.ui.theme.SmokedGlassPillFill
+import com.example.ui.theme.SmokedGlassTop
+import com.example.ui.theme.SmokedSheetSurface
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
-private data class QuickTileItem(
+private data class WorldwideCountry(
+    val flag: String,
+    val name: String
+)
+
+private val worldwideCountries = listOf(
+    WorldwideCountry("🇮🇳", "India"),
+    WorldwideCountry("🇦🇪", "UAE"),
+    WorldwideCountry("🇸🇦", "Saudi Arabia"),
+    WorldwideCountry("🇶🇦", "Qatar"),
+    WorldwideCountry("🇰🇼", "Kuwait"),
+    WorldwideCountry("🇴🇲", "Oman"),
+    WorldwideCountry("🇬🇧", "United Kingdom"),
+    WorldwideCountry("🇺🇸", "United States"),
+    WorldwideCountry("🇨🇦", "Canada"),
+    WorldwideCountry("🇸🇬", "Singapore"),
+    WorldwideCountry("🇲🇾", "Malaysia"),
+    WorldwideCountry("🇦🇺", "Australia")
+)
+
+private data class TodayStatBentoItem(
     val title: String,
-    val subtitle: String,
+    val metricValue: String,
+    val statusLabel: String,
     val icon: ImageVector,
-    val highlighted: Boolean = false,
     val testTag: String,
     val onClick: () -> Unit
 )
 
+private data class HomeQuickTile(
+    val title: String,
+    val subtitle: String,
+    val statusTag: String,
+    val icon: ImageVector,
+    val testTag: String,
+    val onClick: () -> Unit
+)
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     profile: UserProfile,
-    enrollments: List<Enrollment>,
-    liveClasses: List<LiveClass>,
-    juzList: List<JuzProgress>,
     academyConfig: AcademyConfig,
+    juzProgress: List<JuzProgress> = emptyList(),
+    liveClasses: List<LiveClass> = emptyList(),
+    myFeedbacks: List<FeedbackEntry> = emptyList(),
+    isAdmin: Boolean = false,
     onOpenQuran: (Int?) -> Unit,
+    onOpenSelfLearning: () -> Unit = {},
     onOpenAiMentor: () -> Unit,
-    onOpenLiveClasses: () -> Unit,
     onOpenCourses: () -> Unit,
-    onOpenGroups: () -> Unit,
-    onOpenProgress: () -> Unit,
+    onOpenProgress: () -> Unit = {},
+    onOpenLiveClasses: () -> Unit = {},
+    onOpenStudentDashboard: () -> Unit,
     onOpenDonations: () -> Unit,
-    onLogReadingMinutes: () -> Unit,
-    onJoinLiveClass: (LiveClass) -> Unit
+    onOpenWhatsAppAssistant: () -> Unit = {},
+    onSubmitFeedback: (rating: Int, category: String, message: String) -> Unit = { _, _, _ -> },
+    onUpdateDailyGoal: (unit: String, target: Long) -> Unit = { _, _ -> },
+    onUpdateKhatmTarget: (targetDays: Long, applyAsDailyGoal: Boolean, unit: String) -> Unit = { _, _, _ -> },
+    onLogRecitationProgress: (addVerses: Long, addPages: Long) -> Unit = { _, _ -> },
+    onResetKhatmProgress: (targetDays: Long?) -> Unit = {},
+    onShowMessage: (String) -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
-    val context = LocalContext.current
+    val tour = LocalPrimaryTooltipTour.current
+    val homeListState = rememberLazyListState()
+    var comingSoonModal by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showDailyGoalSheet by remember { mutableStateOf(false) }
+    var showKhatmTargetSheet by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var showCoursesCtaTip by remember { mutableStateOf(false) }
 
-    val nextLive = remember(liveClasses) {
-        liveClasses.firstOrNull { it.status == "ongoing" }
-            ?: liveClasses.firstOrNull { it.status == "upcoming" }
-    }
-    val completedJuzCount = remember(juzList) { juzList.count { it.status == "completed" } }
-    val inProgressJuzCount = remember(juzList) { juzList.count { it.status == "in_progress" } }
-    val dailyWisdom = remember {
-        val dayIndex = Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % AcademyCatalogDefaults.dailyWisdoms.size
-        AcademyCatalogDefaults.dailyWisdoms[dayIndex]
-    }
-
-    val quickTiles = listOf(
-        QuickTileItem(strings.holyQuran, strings.quranSubtitle, Icons.Rounded.AutoStories, true, "quick_quran") {
-            onOpenQuran(null)
-        },
-        QuickTileItem(strings.aiTajweedMentor, strings.aiSubtitle, Icons.Rounded.AutoAwesome, false, "quick_ai") {
-            onOpenAiMentor()
-        },
-        QuickTileItem(strings.liveClasses, "${liveClasses.count { it.status != "completed" }} active", Icons.Rounded.VideoCall, false, "quick_live") {
-            onOpenLiveClasses()
-        },
-        QuickTileItem(strings.myCourses, "${enrollments.size} enrolled", Icons.Rounded.School, false, "quick_courses") {
-            onOpenCourses()
-        },
-        QuickTileItem(strings.myGroups, strings.tabMyGroups, Icons.Rounded.Groups, false, "quick_groups") {
-            onOpenGroups()
-        },
-        QuickTileItem(strings.progress, "$completedJuzCount/30 Juz", Icons.Rounded.BarChart, false, "quick_progress") {
-            onOpenProgress()
-        },
-        QuickTileItem(strings.whatsappSupport, academyConfig.whatsappNumber, Icons.AutoMirrored.Rounded.Chat, false, "quick_whatsapp") {
-            ExternalIntents.openWhatsApp(
-                context = context,
-                message = "Assalamu Alaikum AL MAQRA team! My name is ${profile.displayName}. I need support with my Qur'an learning.",
-                phoneNumber = academyConfig.whatsappNumber
-            )
-        },
-        QuickTileItem(strings.donations, strings.donationsSubtitle, Icons.Rounded.VolunteerActivism, false, "quick_donations") {
-            onOpenDonations()
+    LaunchedEffect(tour.activeTooltipId) {
+        when (tour.activeTooltipId) {
+            PrimaryTooltipIds.TOP_MENU,
+            PrimaryTooltipIds.TOP_NOTIFICATIONS -> homeListState.animateScrollToItem(0)
+            PrimaryTooltipIds.HOME_DAILY_GOAL -> homeListState.animateScrollToItem(4)
+            PrimaryTooltipIds.HOME_EXPLORE_COURSES -> homeListState.animateScrollToItem(5)
+            else -> Unit
         }
+    }
+
+    comingSoonModal?.let { (title, body) ->
+        AlertDialog(
+            onDismissRequest = { comingSoonModal = null },
+            containerColor = SmokedSheetSurface,
+            title = { Text(title, color = OnGlassInk, fontWeight = FontWeight.Bold) },
+            text = { Text(body, color = OnGlassInkMuted) },
+            confirmButton = {
+                Button(
+                    onClick = { comingSoonModal = null },
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = CreamBeige, contentColor = DarkEmerald)
+                ) {
+                    Text("Got It", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showDailyGoalSheet) {
+        DailyGoalConfigSheet(
+            profile = profile,
+            onDismiss = { showDailyGoalSheet = false },
+            onSave = { unit, target -> onUpdateDailyGoal(unit, target) }
+        )
+    }
+
+    if (showKhatmTargetSheet) {
+        KhatmTargetConfigSheet(
+            profile = profile,
+            onDismiss = { showKhatmTargetSheet = false },
+            onSave = { days, applyDaily, unit -> onUpdateKhatmTarget(days, applyDaily, unit) },
+            onResetKhatm = { days -> onResetKhatmProgress(days) }
+        )
+    }
+
+    val studentFirstName = remember(profile.displayName) {
+        val trimmed = profile.displayName.trim()
+        if (trimmed.isBlank()) "Maqra" else trimmed.substringBefore(" ")
+    }
+
+    val formattedTodayDate = remember {
+        SimpleDateFormat("dd MMMM yyyy", Locale.ENGLISH).format(Date())
+    }
+
+    val completedJuz = remember(juzProgress) { juzProgress.count { it.status == "completed" } }
+    val activeLiveCount = remember(liveClasses) { liveClasses.count { it.status.equals("live", ignoreCase = true) } }
+
+    val specialDay = remember(
+        academyConfig.specialDayNote,
+        academyConfig.specialDayBadge,
+        academyConfig.specialDayTitle,
+        academyConfig.specialDayArabic
+    ) {
+        IslamicSpecialDays.resolveToday(
+            adminCustomNote = academyConfig.specialDayNote,
+            adminCustomBadge = academyConfig.specialDayBadge,
+            adminCustomTitle = academyConfig.specialDayTitle,
+            adminCustomArabic = academyConfig.specialDayArabic
+        )
+    }
+
+    val quotes = remember(academyConfig.customDailyQuotes) {
+        DailyQuotesCodec.resolveQuotes(academyConfig.customDailyQuotes)
+    }
+    val initialQuoteIndex = remember(quotes.size) {
+        if (quotes.isEmpty()) 0 else Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % quotes.size
+    }
+    val quotesPagerState = rememberPagerState(
+        initialPage = initialQuoteIndex.coerceIn(0, (quotes.size - 1).coerceAtLeast(0)),
+        pageCount = { quotes.size.coerceAtLeast(1) }
     )
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Personalized Greeting Header
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    UserAvatar(
-                        name = profile.displayName.ifBlank { "Student" },
-                        photoUrl = profile.photoUrl,
-                        size = 48.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "${strings.greetingBack} ${profile.displayName.ifBlank { "Learner" }}!",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = DeepForestGreen,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = strings.greetingSub,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextForestMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                StatusPill(
-                    text = profile.role.replaceFirstChar { it.uppercaseChar() },
-                    containerColor = DeepForestGreen,
-                    contentColor = PureWhite
-                )
-            }
-        }
-
-        // Quick Access Carousel (2-row crisp cards inspired by AL MAQRA reference)
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeaderRow(title = strings.quickAccess)
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(quickTiles) { tile ->
-                        QuickAccessTileCard(tile = tile)
-                    }
+    LaunchedEffect(quotesPagerState, quotes.size) {
+        if (quotes.size > 1) {
+            while (true) {
+                delay(10_000L)
+                if (!quotesPagerState.isScrollInProgress) {
+                    val nextPage = (quotesPagerState.currentPage + 1) % quotes.size
+                    quotesPagerState.animateScrollToPage(nextPage)
                 }
             }
         }
+    }
 
-        // Continue Learning Card
-        item {
-            ParchmentCard(
-                onClick = { onOpenQuran(profile.lastReadSurah.toInt()) },
-                modifier = Modifier.testTag("continue_learning_card")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        StatusPill(text = strings.continueLearning)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = profile.lastReadSurahName.ifBlank { "Al-Fatihah" },
-                            style = MaterialTheme.typography.titleLarge,
-                            color = DeepForestGreen,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Surah ${profile.lastReadSurah} • Ayah ${profile.lastReadAyah}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextForestMuted
-                        )
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = DeepForestGreen,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = strings.continueLearning,
-                                tint = PureWhite
-                            )
-                        }
-                    }
-                }
+    val todayStats = remember(completedJuz, profile.streakDays, profile.totalReadingMinutes, profile.dailyGoalMinutes, profile.attendedSessionsCount, activeLiveCount) {
+        listOf(
+            TodayStatBentoItem(
+                title = "Juz Progress",
+                metricValue = "$completedJuz / 30",
+                statusLabel = if (completedJuz > 0) "On Track" else "Start Today",
+                icon = Icons.Outlined.MenuBook,
+                testTag = "stat_juz_card",
+                onClick = onOpenProgress
+            ),
+            TodayStatBentoItem(
+                title = "Daily Streak",
+                metricValue = "${profile.streakDays} days",
+                statusLabel = if (profile.streakDays >= 3) "Strong" else "Active",
+                icon = Icons.Outlined.LocalFireDepartment,
+                testTag = "stat_streak_card",
+                onClick = onOpenProgress
+            ),
+            TodayStatBentoItem(
+                title = "Daily Goal",
+                metricValue = run {
+                    val snap = QuranProgressTracker.resolveDailySnapshot(profile)
+                    "${snap.completedToday}/${snap.target} ${if (snap.unit == QuranProgressTracker.UNIT_PAGES) "pg" else "ayat"}"
+                },
+                statusLabel = run {
+                    val snap = QuranProgressTracker.resolveDailySnapshot(profile)
+                    if (snap.isGoalAchieved) "Achieved" else "${snap.progressPercent}% Done"
+                },
+                icon = Icons.Outlined.Schedule,
+                testTag = "stat_reading_card",
+                onClick = { showDailyGoalSheet = true }
+            ),
+            TodayStatBentoItem(
+                title = "Live Sessions",
+                metricValue = "${profile.attendedSessionsCount} joined",
+                statusLabel = if (activeLiveCount > 0) "$activeLiveCount Live" else "Schedule",
+                icon = Icons.Outlined.VideoCall,
+                testTag = "stat_live_card",
+                onClick = onOpenLiveClasses
+            )
+        )
+    }
+
+    // Core 4 quick-access Bento modules (Mishary MP3 remains strictly in Side Panel)
+    val quickTiles = remember(strings, academyConfig.whatsappNumber) {
+        listOf(
+            HomeQuickTile(
+                title = strings.aiAssistantShort,
+                subtitle = strings.aiSubtitle,
+                statusTag = "AI Mentor",
+                icon = Icons.Outlined.AutoAwesome,
+                testTag = "quick_ai",
+                onClick = onOpenAiMentor
+            ),
+            HomeQuickTile(
+                title = strings.whatsappShort,
+                subtitle = academyConfig.whatsappNumber.removePrefix("+91").trim().ifBlank { "Live Support" },
+                statusTag = "Direct Chat",
+                icon = Icons.AutoMirrored.Rounded.Chat,
+                testTag = "quick_whatsapp",
+                onClick = onOpenWhatsAppAssistant
+            ),
+            HomeQuickTile(
+                title = strings.studentDashboard,
+                subtitle = strings.studentDashboardSubtitle,
+                statusTag = "Portal",
+                icon = Icons.Outlined.GridView,
+                testTag = "quick_student_dashboard",
+                onClick = onOpenStudentDashboard
+            ),
+            HomeQuickTile(
+                title = strings.donations,
+                subtitle = strings.donationsSubtitle,
+                statusTag = "Sadaqah",
+                icon = Icons.Outlined.VolunteerActivism,
+                testTag = "quick_donations",
+                onClick = onOpenDonations
+            )
+        )
+    }
+
+    val filteredSearchLinks = remember(searchQuery, quickTiles) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) emptyList()
+        else {
+            val extraLinks = listOf(
+                Triple("Courses & Fee Structure", "Explore certified programs", onOpenCourses),
+                Triple("Progress & Statistics", "30-Juz tracker & charts", onOpenProgress),
+                Triple("Live Classes", "Join scheduled sessions", onOpenLiveClasses)
+            )
+            val fromTiles = quickTiles.map { Triple(it.title, it.subtitle, it.onClick) }
+            (fromTiles + extraLinks).filter { (title, sub, _) ->
+                title.lowercase().contains(q) || sub.lowercase().contains(q)
             }
         }
+    }
 
-        // Upcoming / Ongoing Live Class Card
-        item {
-            ParchmentCard(onClick = onOpenLiveClasses) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = strings.upcomingLiveClass,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = TextForestMuted
-                    )
-                    if (nextLive?.status == "ongoing") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            PulsingLiveDot()
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = strings.liveNow,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = SoftEmerald,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                if (nextLive != null) {
-                    Text(
-                        text = nextLive.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = DeepForestGreen,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${nextLive.teacherName} • ${nextLive.scheduledLabel} (${nextLive.durationMinutes} min)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextForestMuted
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = { onJoinLiveClass(nextLive) },
-                        colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.VideoCall, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.joinGoogleMeet)
-                    }
-                } else {
-                    Text(
-                        text = strings.noLiveClasses,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextForestMuted
-                    )
-                }
-            }
-        }
-
-        // Daily Qur'an Goal & Memorization Progress Row
-        item {
-            val goal = profile.dailyGoalMinutes.coerceAtLeast(5L)
-            val progressFraction = (profile.todayReadingMinutes.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
-            ParchmentCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = strings.dailyQuranGoal,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = DeepForestGreen,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${profile.todayReadingMinutes} / $goal min • ${profile.streakDays} ${strings.streakLabel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextForestMuted
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = EmeraldSoftTint,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onLogReadingMinutes)
-                    ) {
-                        Text(
-                            text = "+10 min",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = DeepForestGreen,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { progressFraction },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = SoftEmerald,
-                    trackColor = SecondaryParchment
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(SecondaryParchment)
-                        .clickable(onClick = onOpenProgress)
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = strings.memorizationProgress,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = DeepForestGreen
-                        )
-                        Text(
-                            text = "$completedJuzCount ${strings.statusCompleted} • $inProgressJuzCount ${strings.statusInProgress}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextForestMuted
-                        )
-                    }
-                    Text(
-                        text = "${(completedJuzCount * 100) / 30}%",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = DeepForestGreen,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        // Recent Activities Card
-        if (enrollments.isNotEmpty()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = homeListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            // 1. Luxurious Greeting & Formatted Date over Dark Emerald Mesh
             item {
-                ParchmentCard {
-                    SectionHeaderRow(
-                        title = strings.recentActivities,
-                        actionText = strings.myCourses,
-                        onActionClick = onOpenCourses
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${strings.greetingBack} $studentFirstName!",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = 27.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = OnDarkCream,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(8.dp))
-                    enrollments.take(3).forEach { enr ->
+                    Text(
+                        text = strings.greetingSub,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnDarkCreamMuted
+                    )
+                    Text(
+                        text = "Today is $formattedTodayDate",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnDarkCreamMuted.copy(alpha = 0.72f)
+                    )
+                }
+            }
+
+            // 2. Full-Width Pill-Shaped Frosted Search Bar
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GlassSearchPill(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        placeholder = "Search courses, AI mentor, live classes...",
+                        testTag = "home_search_pill"
+                    )
+
+                    if (searchQuery.isNotBlank()) {
+                        GlassBentoCard(cornerRadius = 22.dp, contentPadding = 12.dp) {
+                            if (filteredSearchLinks.isEmpty()) {
+                                Text(
+                                    text = "No matching AL MAQRA sections for \"$searchQuery\"",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnGlassInkMuted,
+                                    modifier = Modifier.padding(6.dp)
+                                )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    filteredSearchLinks.forEach { (label, sub, action) ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .clickable {
+                                                    searchQuery = ""
+                                                    action()
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = OnGlassInk,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = sub,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = OnGlassInkMuted
+                                                )
+                                            }
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                                contentDescription = null,
+                                                tint = CreamBeige,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Today's Stats — ALL IN ONE Unified Dark Glassmorphic Bento Box
+            item {
+                GlassBentoCard(
+                    cornerRadius = 26.dp,
+                    contentPadding = 16.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .testTag("home_todays_stats_unified_box")
+                ) {
+                    SectionHeaderRow(
+                        title = "Today's Stats",
+                        actionText = "View more",
+                        onActionClick = onOpenProgress,
+                        onDarkSurface = true
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    val statRows = remember(todayStats) { todayStats.chunked(2) }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        statRows.forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                rowItems.forEach { stat ->
+                                    TodayStatInnerBoxTile(
+                                        stat = stat,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Quick Access 2x2 Bento Grid (Directly under Today's Stats)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SectionHeaderRow(
+                        title = "Quick access",
+                        actionText = "Analytics",
+                        onActionClick = onOpenProgress,
+                        onDarkSurface = false
+                    )
+
+                    val rows = remember(quickTiles) {
+                        listOf(quickTiles.subList(0, 2), quickTiles.subList(2, 4))
+                    }
+                    rows.forEach { rowTiles ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowTiles.forEach { tile ->
+                                BentoQuickGlassCard(
+                                    tile = tile,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. Daily Progress Tracker & Full Qur'an Complete Target
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SectionHeaderRow(
+                        title = "Qur'an Daily & Khatm Targets",
+                        actionText = "Progress",
+                        onActionClick = onOpenProgress,
+                        onDarkSurface = false
+                    )
+                    DailyProgressGoalCard(
+                        profile = profile,
+                        onEditGoal = { showDailyGoalSheet = true },
+                        onQuickLogVerses = { verses -> onLogRecitationProgress(verses, 0L) },
+                        onQuickLogPages = { pages -> onLogRecitationProgress(0L, pages) },
+                        onOpenQuran = if (academyConfig.quranEnabled || isAdmin) {
+                            { onOpenQuran(profile.lastReadSurah.toInt().coerceIn(1, 114)) }
+                        } else null
+                    )
+                    FullQuranKhatmCard(
+                        profile = profile,
+                        onEditTarget = { showKhatmTargetSheet = true },
+                        onSyncDailyGoal = { targetDays, unit ->
+                            onUpdateKhatmTarget(targetDays, true, unit)
+                        }
+                    )
+                }
+            }
+
+            // 6. Wide Featured Highlight Bento Card (Clean typography, pills & action button — no logo)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SectionHeaderRow(
+                        title = "Featured academy",
+                        actionText = "Courses",
+                        onActionClick = onOpenCourses,
+                        onDarkSurface = false
+                    )
+
+                    GlassBentoCard(
+                        cornerRadius = 26.dp,
+                        contentPadding = 18.dp,
+                        onClick = onOpenCourses,
+                        modifier = Modifier.testTag("explore_courses_cta")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Structured Qur'an\nLearning",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = 19.sp,
+                                        lineHeight = 24.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = OnGlassInk
+                                )
+                                Text(
+                                    text = "Personalised recitation & Tajweed with certified Mashayikh",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnGlassInkMuted,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = SmokedGlassPillFill,
+                                        border = BorderStroke(1.dp, GlassBorderCream)
+                                    ) {
+                                        Text(
+                                            text = "1-on-1 & Group",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = CreamBeige,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = SmokedGlassPillFill,
+                                        border = BorderStroke(1.dp, GlassBorderCream)
+                                    ) {
+                                        Text(
+                                            text = "Live Classes",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = CreamBeige,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            GlassTooltipAnchor(
+                                tooltipId = PrimaryTooltipIds.HOME_EXPLORE_COURSES,
+                                title = "Explore Certified Courses",
+                                description = "Browse 1-on-1 & group Tajweed programs, fee plans & free teacher level assessments.",
+                                icon = Icons.Outlined.School,
+                                placement = GlassTooltipPlacement.ABOVE,
+                                alignment = GlassTooltipAlign.END,
+                                forceVisible = showCoursesCtaTip,
+                                autoDismissMillis = 3800L,
+                                onDismissForced = { showCoursesCtaTip = false }
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(CreamBeige)
+                                        .border(1.dp, GlassBorderSpecular, CircleShape)
+                                        .combinedClickable(
+                                            onClick = {
+                                                tour.onTargetInteracted(PrimaryTooltipIds.HOME_EXPLORE_COURSES)
+                                                onOpenCourses()
+                                            },
+                                            onLongClick = { showCoursesCtaTip = true }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = strings.exploreCoursesCta,
+                                        tint = DarkEmerald,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 6. Islamic Special Day Card (Controlled by Admin ON/OFF toggle)
+            if (academyConfig.specialDayEnabled) {
+                item {
+                    GlassBentoCard(
+                        cornerRadius = 26.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .testTag("home_special_day_card")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = enr.courseTitle,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = DeepForestGreen
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = CreamBeige
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.NightsStay,
+                                        contentDescription = null,
+                                        tint = DarkEmerald,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = specialDay.badge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = DarkEmerald,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = ChampagneGold,
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = enr.feePlan.replace('_', ' ').uppercase(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextForestMuted
+                                    text = specialDay.hijriDateLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CreamBeige,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
-                            StatusPill(
-                                text = enr.status.replace('_', ' '),
-                                containerColor = HeritageGoldSoft,
-                                contentColor = HeritageGoldDark
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = specialDay.arabicGreeting,
+                            fontFamily = AmiriArabic,
+                            fontSize = 22.sp,
+                            color = ChampagneGold,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = specialDay.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnGlassInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = specialDay.message,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                            color = OnGlassInkMuted
+                        )
+                    }
+                }
+            }
+
+            // 7. Auto-Sliding Qur'an & Tajweed Quotes (Controlled by Admin Daily Quotes ON/OFF toggle)
+            if (academyConfig.dailyQuotesEnabled && quotes.isNotEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = strings.quranTajweedQuotesTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OnDarkCream,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = SmokedGlassPillFill,
+                                border = BorderStroke(1.dp, GlassBorderCream)
+                            ) {
+                                Text(
+                                    text = "${quotesPagerState.currentPage + 1}/${quotes.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CreamBeige,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        HorizontalPager(
+                            state = quotesPagerState,
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            pageSpacing = 12.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("auto_sliding_quotes_pager")
+                        ) { pageIndex ->
+                            val q = quotes[pageIndex]
+                            GlassBentoCard(cornerRadius = 26.dp, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = q.arabic,
+                                    fontFamily = AmiriArabic,
+                                    fontSize = 23.sp,
+                                    lineHeight = 38.sp,
+                                    color = ChampagneGold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "\"${q.translation}\"",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = OnGlassInk,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = q.reference,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OnGlassInkMuted,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        if (quotes.size > 1) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                repeat(quotes.size) { dotIdx ->
+                                    val selected = quotesPagerState.currentPage == dotIdx
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 3.dp)
+                                            .size(width = if (selected) 20.dp else 7.dp, height = 7.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (selected) CreamBeige
+                                                else CreamBeige.copy(alpha = 0.28f)
+                                            )
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
 
-        // Daily Wisdom Card
-        item {
-            ParchmentCard(containerColor = SecondaryParchment) {
-                StatusPill(
-                    text = strings.dailyWisdom,
-                    containerColor = PureWhite,
-                    contentColor = DeepForestGreen
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = dailyWisdom.arabic,
-                    fontFamily = AmiriArabic,
-                    fontSize = 24.sp,
-                    lineHeight = 40.sp,
-                    color = DeepForestGreen,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "\"${dailyWisdom.translation}\"",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = DeepForestGreen,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = dailyWisdom.reference,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TextForestMuted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-
-        // Why Choose AL MAQRA Card
-        item {
-            ParchmentCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    StatusPill(
-                        text = strings.whyChooseUs,
-                        containerColor = SecondaryParchment,
-                        contentColor = HeritageGoldDark
-                    )
-                    Text(
-                        text = strings.whyChooseTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = DeepForestGreen,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = strings.whyChooseBody,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextForestMuted,
-                        textAlign = TextAlign.Center
-                    )
-                    Button(
-                        onClick = onOpenCourses,
-                        colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                    ) {
-                        Icon(Icons.Rounded.School, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.exploreCoursesCta)
-                    }
-                }
-            }
-        }
-
-        // Our Mission Deep Forest Green Card
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(DeepForestGreen)
-            ) {
-                IslamicGeometricPatternOverlay(modifier = Modifier.matchParentSize())
-                Column(
+            // 8. OUR MISSION & TRUSTED WORLDWIDE Dark Glass Community Card
+            item {
+                GlassBentoCard(
+                    cornerRadius = 26.dp,
+                    darkGlass = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 16.dp)
+                        .testTag("home_trusted_worldwide_card")
                 ) {
-                    StatusPill(
-                        text = strings.ourMission,
-                        containerColor = PureWhite.copy(alpha = 0.14f),
-                        contentColor = HeritageGold
-                    )
-                    Text(
-                        text = strings.ourMissionTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = PureWhite,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = strings.ourMissionBody,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SecondaryParchment.copy(alpha = 0.9f),
-                        textAlign = TextAlign.Center
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CreamBeige.copy(alpha = 0.18f))
+                                .border(1.dp, GlassBorderCream, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Public,
+                                contentDescription = "Trusted Worldwide",
+                                tint = CreamBeige,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Text(
+                            text = "TRUSTED BY STUDENTS WORLDWIDE",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                letterSpacing = 1.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = OnDarkCream,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "LEARN. RECITE. REFLECT.",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                letterSpacing = 1.6.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = OnDarkCreamMuted,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = strings.ourMissionBody,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnDarkCreamMuted,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            worldwideCountries.forEach { country ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = CreamBeige.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, GlassBorderCream)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(text = country.flag, fontSize = 13.sp)
+                                        Text(
+                                            text = country.name,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = OnDarkCream,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -556,51 +971,158 @@ fun HomeScreen(
 }
 
 @Composable
-private fun QuickAccessTileCard(tile: QuickTileItem) {
-    val bgColor = if (tile.highlighted) DeepForestGreen else PureWhite
-    val textColor = if (tile.highlighted) PureWhite else DeepForestGreen
-    val subColor = if (tile.highlighted) SecondaryParchment.copy(alpha = 0.85f) else TextForestMuted
-    val iconTint = if (tile.highlighted) HeritageGold else DeepForestGreen
-
-    Surface(
-        modifier = Modifier
-            .width(136.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = tile.onClick)
-            .testTag(tile.testTag),
-        shape = RoundedCornerShape(18.dp),
-        color = bgColor,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (tile.highlighted) DeepForestGreen else com.example.ui.theme.ParchmentBorder
-        ),
-        shadowElevation = 1.dp
+private fun TodayStatInnerBoxTile(
+    stat: TodayStatBentoItem,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = modifier
+            .height(118.dp)
+            .clip(shape)
+            .background(DarkEmerald.copy(alpha = 0.44f))
+            .border(
+                width = 1.dp,
+                color = CreamBeige.copy(alpha = 0.24f),
+                shape = shape
+            )
+            .clickable(onClick = stat.onClick)
+            .padding(12.dp)
+            .testTag(stat.testTag)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Icon(
-                imageVector = tile.icon,
-                contentDescription = tile.title,
-                tint = iconTint,
-                modifier = Modifier.size(24.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stat.title,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OnGlassInkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stat.metricValue,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(CreamBeige.copy(alpha = 0.14f))
+                        .border(1.dp, GlassBorderCream, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = stat.icon,
+                        contentDescription = stat.title,
+                        tint = ChampagneGold,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            StatusPill(
+                text = stat.statusLabel,
+                containerColor = CreamBeige.copy(alpha = 0.14f),
+                contentColor = CreamBeige
             )
-            Text(
-                text = tile.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = textColor,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        }
+    }
+}
+
+@Composable
+private fun BentoQuickGlassCard(
+    tile: HomeQuickTile,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        modifier = modifier
+            .height(142.dp)
+            .glassDropShadow(
+                cornerRadius = 24.dp,
+                blurRadius = 18.dp,
+                offsetY = 8.dp,
+                color = Color.Black.copy(alpha = 0.52f)
             )
-            Text(
-                text = tile.subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = subColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(SmokedGlassTop, SmokedGlassBottom)))
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
+                shape = shape
             )
+            .clickable(onClick = tile.onClick)
+            .padding(15.dp)
+            .testTag(tile.testTag)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(CreamBeige.copy(alpha = 0.14f))
+                        .border(1.dp, GlassBorderCream, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = tile.icon,
+                        contentDescription = tile.title,
+                        tint = ChampagneGold,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                StatusPill(
+                    text = tile.statusTag,
+                    containerColor = SmokedGlassPillFill,
+                    contentColor = CreamBeige
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = tile.title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = OnGlassInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tile.subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = OnGlassInkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

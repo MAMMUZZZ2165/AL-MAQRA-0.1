@@ -8,47 +8,59 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import android.graphics.BlurMaskFilter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -60,22 +72,483 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.ui.theme.ChampagneGold
+import com.example.ui.theme.CreamBeige
+import com.example.ui.theme.CreamGlowSoft
+import com.example.ui.theme.DarkEmerald
 import com.example.ui.theme.DeepForestGreen
+import com.example.ui.theme.EmeraldDepthMid
 import com.example.ui.theme.EmeraldLive
-import com.example.ui.theme.EmeraldSoftTint
-import com.example.ui.theme.ParchmentBorder
+import com.example.ui.theme.GlassBorderCream
+import com.example.ui.theme.GlassBorderSpecular
+import com.example.ui.theme.OliveGreen
+import com.example.ui.theme.OnDarkCream
+import com.example.ui.theme.OnDarkCreamMuted
+import com.example.ui.theme.OnGlassInk
+import com.example.ui.theme.OnGlassInkMuted
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SecondaryParchment
-import com.example.ui.theme.SoftEmerald
-import com.example.ui.theme.TextForestMuted
+import com.example.ui.theme.SmokedGlassBorderBottom
+import com.example.ui.theme.SmokedGlassBorderTop
+import com.example.ui.theme.SmokedGlassBottom
+import com.example.ui.theme.SmokedGlassElevatedBottom
+import com.example.ui.theme.SmokedGlassElevatedTop
+import com.example.ui.theme.SmokedGlassPillFill
+import com.example.ui.theme.SmokedGlassTop
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Luxury Dark Emerald & Gold Silk Wave Background:
+ * Renders the flowing emerald-green and champagne-gold satin silk texture full-bleed behind
+ * every screen, finished with a subtle dark emerald vignette and delicate 8-point Islamic
+ * geometric filigree so dark frosted glass cards with 1px Cream Beige borders shine crisply.
+ */
+@Composable
+fun CinematicAlMaqraBackground(
+    modifier: Modifier = Modifier,
+    darkHero: Boolean = false,
+    fullCream: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .background(DarkEmerald)
+    ) {
+        // 1. User's luxury Dark Emerald & Gold Silk satin wave photo at 70% opacity across every screen
+        Image(
+            painter = painterResource(id = R.drawable.bg_emerald_gold_silk),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alpha = 0.70f,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // 2. Subtle Dark Emerald atmospheric vignette + delicate Islamic geometric rosette filigree
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            if (w <= 0f || h <= 0f) return@Canvas
+
+            val topAlpha = if (darkHero) 0.28f else if (fullCream) 0.30f else 0.18f
+            val midAlpha = if (fullCream) 0.18f else 0.08f
+            val bottomAlpha = if (darkHero) 0.42f else 0.28f
+
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to DarkEmerald.copy(alpha = topAlpha),
+                        0.32f to EmeraldDepthMid.copy(alpha = midAlpha),
+                        0.72f to DarkEmerald.copy(alpha = midAlpha + 0.06f),
+                        1.0f to DarkEmerald.copy(alpha = bottomAlpha)
+                    )
+                )
+            )
+        }
+    }
+}
+
+/**
+ * Soft outer drop shadow tailored for translucent dark glassmorphic containers.
+ * Clips out the card interior so the blurred shadow floats cleanly behind the outer edges
+ * without darkening the translucent glass fill.
+ */
+fun Modifier.glassDropShadow(
+    cornerRadius: Dp = 24.dp,
+    blurRadius: Dp = 18.dp,
+    offsetY: Dp = 8.dp,
+    spread: Dp = 1.dp,
+    color: Color = Color.Black.copy(alpha = 0.54f)
+): Modifier = this.drawBehind {
+    if (size.width <= 0f || size.height <= 0f) return@drawBehind
+    val radiusPx = minOf(cornerRadius.toPx(), size.width / 2f, size.height / 2f)
+    val blurPx = blurRadius.toPx()
+    val offsetYPx = offsetY.toPx()
+    val spreadPx = spread.toPx()
+
+    val cardPath = Path().apply {
+        addRoundRect(
+            RoundRect(
+                left = 0f,
+                top = 0f,
+                right = size.width,
+                bottom = size.height,
+                cornerRadius = CornerRadius(radiusPx, radiusPx)
+            )
+        )
+    }
+
+    drawIntoCanvas { canvas ->
+        val paint = Paint()
+        val frameworkPaint = paint.asFrameworkPaint()
+        frameworkPaint.isAntiAlias = true
+        frameworkPaint.color = color.toArgb()
+        if (blurPx > 0f) {
+            frameworkPaint.maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        }
+        canvas.save()
+        canvas.clipPath(cardPath, ClipOp.Difference)
+        canvas.drawRoundRect(
+            left = -spreadPx,
+            top = offsetYPx - spreadPx,
+            right = size.width + spreadPx,
+            bottom = size.height + offsetYPx + spreadPx,
+            radiusX = radiusPx,
+            radiusY = radiusPx,
+            paint = paint
+        )
+        canvas.restore()
+    }
+}
+
+/**
+ * Signature Dark Tinted Glassmorphism Bento Container:
+ * Semi-transparent dark emerald glass with subtle top champagne-cream specular sheen,
+ * crisp thin 1dp Cream Beige border, smooth outer drop shadow, and high-contrast typography.
+ */
+@Composable
+fun GlassBentoCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 26.dp,
+    darkGlass: Boolean = false,
+    contentPadding: Dp = 18.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    val fillBrush = if (darkGlass) {
+        Brush.linearGradient(
+            colors = listOf(
+                DarkEmerald.copy(alpha = 0.72f),
+                OliveGreen.copy(alpha = 0.58f)
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(SmokedGlassTop, SmokedGlassBottom)
+        )
+    }
+    val borderBrush = Brush.linearGradient(
+        colors = listOf(
+            SmokedGlassBorderTop,
+            SmokedGlassBorderBottom
+        )
+    )
+
+    val clickableModifier = if (onClick != null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
+
+    Box(
+        modifier = modifier
+            .glassDropShadow(
+                cornerRadius = cornerRadius,
+                blurRadius = if (darkGlass) 22.dp else 18.dp,
+                offsetY = if (darkGlass) 10.dp else 8.dp,
+                color = Color.Black.copy(alpha = if (darkGlass) 0.60f else 0.52f)
+            )
+            .clip(shape)
+            .background(fillBrush)
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to CreamBeige.copy(alpha = 0.11f),
+                        0.26f to Color.Transparent,
+                        1.0f to Color.Transparent
+                    )
+                )
+            )
+            .border(width = 1.dp, brush = borderBrush, shape = shape)
+            .then(clickableModifier)
+    ) {
+        CompositionLocalProvider(LocalContentColor provides OnGlassInk) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                content = content
+            )
+        }
+    }
+}
+
+/**
+ * Circular dark frosted-glass action button with crisp 1dp Cream Beige border and Cream Beige icon.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GlassCircularIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badgeCount: Int = 0,
+    darkBackdrop: Boolean = true,
+    size: Dp = 44.dp,
+    onLongClick: (() -> Unit)? = null,
+    testTag: String = ""
+) {
+    val baseModifier = if (testTag.isNotBlank()) {
+        modifier.testTag(testTag)
+    } else {
+        modifier
+    }
+
+    val fillBrush = Brush.linearGradient(
+        colors = listOf(
+            SmokedGlassElevatedTop,
+            SmokedGlassBottom
+        )
+    )
+
+    val tapModifier = if (onLongClick != null) {
+        Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick
+        )
+    } else {
+        Modifier.clickable(onClick = onClick)
+    }
+
+    Box(
+        modifier = baseModifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .then(tapModifier),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .glassDropShadow(
+                    cornerRadius = size / 2,
+                    blurRadius = 12.dp,
+                    offsetY = 5.dp,
+                    color = Color.Black.copy(alpha = 0.52f)
+                )
+                .clip(CircleShape)
+                .background(fillBrush)
+                .border(1.dp, GlassBorderCream, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = CreamBeige,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        if (badgeCount > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 3.dp, end = 3.dp)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(CreamBeige)
+                    .border(1.2.dp, DarkEmerald, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (badgeCount > 9) "9+" else "$badgeCount",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DarkEmerald,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Full-width dark glass search pill with crisp 1dp Cream Beige border and cream search icon.
+ */
+@Composable
+fun GlassSearchPill(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    testTag: String = "search_input"
+) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .glassDropShadow(
+                cornerRadius = 27.dp,
+                blurRadius = 16.dp,
+                offsetY = 6.dp,
+                color = Color.Black.copy(alpha = 0.50f)
+            )
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        SmokedGlassTop,
+                        SmokedGlassBottom
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
+                shape = shape
+            )
+            .padding(start = 8.dp, end = 12.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(CreamBeige.copy(alpha = 0.14f))
+                .border(1.dp, GlassBorderCream, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = "Search",
+                tint = CreamBeige,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (query.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnGlassInkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = PureWhite,
+                    fontWeight = FontWeight.Medium
+                ),
+                cursorBrush = SolidColor(CreamBeige),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (query.isNotEmpty()) {
+            IconButton(
+                onClick = { onQueryChange("") },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Clear search",
+                    tint = CreamBeige,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Wide dark glass pill row for Profile & Settings lists with crisp 1dp Cream Beige border,
+ * golden-cream circular icon badge, off-white title, and right-aligned chevron or switch.
+ */
+@Composable
+fun GlassSettingPillRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 62.dp)
+            .glassDropShadow(
+                cornerRadius = 24.dp,
+                blurRadius = 16.dp,
+                offsetY = 6.dp,
+                color = Color.Black.copy(alpha = 0.48f)
+            )
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(SmokedGlassTop, SmokedGlassBottom)
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(CreamBeige.copy(alpha = 0.14f))
+                .border(1.dp, GlassBorderCream, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = ChampagneGold,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = OnGlassInk,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnGlassInkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (trailing != null) {
+            trailing()
+        } else {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = CreamBeige.copy(alpha = 0.80f),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
 @Composable
 fun IslamicGeometricPatternOverlay(
     modifier: Modifier = Modifier,
-    lineColor: Color = PureWhite.copy(alpha = 0.08f)
+    lineColor: Color = CreamBeige.copy(alpha = 0.08f)
 ) {
     Canvas(modifier = modifier) {
         val step = 64.dp.toPx()
@@ -84,18 +557,16 @@ fun IslamicGeometricPatternOverlay(
         while (y < size.height + step) {
             var x = 0f
             while (x < size.width + step) {
-                val cx = x
-                val cy = y
                 val path = Path()
                 for (i in 0 until 8) {
                     val angle = (i * 45.0) * PI / 180.0
                     val r = if (i % 2 == 0) radius else radius * 0.62f
-                    val px = cx + (r * cos(angle)).toFloat()
-                    val py = cy + (r * sin(angle)).toFloat()
+                    val px = x + (r * cos(angle)).toFloat()
+                    val py = y + (r * sin(angle)).toFloat()
                     if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
                 }
                 path.close()
-                drawPath(path = path, color = lineColor, style = Stroke(width = 1.2f))
+                drawPath(path = path, color = lineColor, style = Stroke(width = 1.1f))
                 x += step
             }
             y += step
@@ -111,9 +582,9 @@ fun AlMaqraCrestLogo(
     Surface(
         modifier = modifier.size(size),
         shape = CircleShape,
-        color = SecondaryParchment,
-        shadowElevation = 6.dp,
-        border = BorderStroke(2.dp, PureWhite.copy(alpha = 0.7f))
+        color = CreamGlowSoft,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.5.dp, ChampagneGold)
     ) {
         Image(
             painter = painterResource(id = R.drawable.al_maqra_logo),
@@ -121,7 +592,7 @@ fun AlMaqraCrestLogo(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(6.dp)
+                .padding(5.dp)
                 .clip(CircleShape)
         )
     }
@@ -145,8 +616,14 @@ fun UserAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(DeepForestGreen)
-            .border(1.5.dp, ParchmentBorder, CircleShape),
+            .background(
+                Brush.linearGradient(listOf(OliveGreen, DarkEmerald))
+            )
+            .border(
+                width = 1.8.dp,
+                brush = Brush.linearGradient(listOf(CreamBeige, ChampagneGold)),
+                shape = CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (photoUrl.isNotBlank()) {
@@ -160,63 +637,125 @@ fun UserAvatar(
             Text(
                 text = initials,
                 style = MaterialTheme.typography.titleSmall,
-                color = PureWhite,
+                color = CreamBeige,
                 fontWeight = FontWeight.Bold
             )
         }
     }
 }
 
+/**
+ * Unified Dark Glassmorphic ParchmentCard: renders semi-transparent dark emerald glass
+ * with crisp 1dp Cream Beige borders and subtle specular top glow.
+ */
 @Composable
 fun ParchmentCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = PureWhite,
-    borderColor: Color = ParchmentBorder,
+    containerColor: Color = SmokedGlassTop,
+    borderColor: Color = SmokedGlassBorderBottom,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val cardModifier = if (onClick != null) {
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-    } else {
-        modifier.fillMaxWidth()
-    }
-    Card(
-        modifier = cardModifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            content = content
+    val shape = RoundedCornerShape(24.dp)
+    val isExplicitDeep = containerColor == DarkEmerald || containerColor == OliveGreen || containerColor == DeepForestGreen
+    val bgBrush = if (isExplicitDeep) {
+        Brush.linearGradient(
+            colors = listOf(
+                DarkEmerald.copy(alpha = 0.78f),
+                OliveGreen.copy(alpha = 0.62f)
+            )
         )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(SmokedGlassTop, SmokedGlassBottom)
+        )
+    }
+    val resolvedBorder = Brush.linearGradient(
+        colors = listOf(
+            SmokedGlassBorderTop,
+            if (borderColor != SmokedGlassBorderBottom && borderColor.alpha > 0.1f) borderColor else SmokedGlassBorderBottom
+        )
+    )
+    val clickMod = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassDropShadow(
+                cornerRadius = 24.dp,
+                blurRadius = 18.dp,
+                offsetY = 8.dp,
+                color = Color.Black.copy(alpha = 0.52f)
+            )
+            .clip(shape)
+            .background(bgBrush)
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to CreamBeige.copy(alpha = 0.10f),
+                        0.24f to Color.Transparent,
+                        1.0f to Color.Transparent
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = resolvedBorder,
+                shape = shape
+            )
+            .then(clickMod)
+    ) {
+        CompositionLocalProvider(LocalContentColor provides OnGlassInk) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                content = content
+            )
+        }
     }
 }
 
 @Composable
 fun StatusPill(
     text: String,
-    containerColor: Color = EmeraldSoftTint,
-    contentColor: Color = DeepForestGreen,
+    containerColor: Color = SmokedGlassPillFill,
+    contentColor: Color = CreamBeige,
     modifier: Modifier = Modifier
 ) {
+    val isCreamFill = containerColor == CreamBeige || containerColor == CreamGlowSoft || containerColor == PureWhite
+    val isDeepFill = containerColor == DarkEmerald || containerColor == OliveGreen || containerColor == DeepForestGreen
+    val resolvedBg = when {
+        isCreamFill -> CreamBeige
+        isDeepFill -> OliveGreen.copy(alpha = 0.72f)
+        containerColor.alpha > 0.02f -> containerColor
+        else -> SmokedGlassPillFill
+    }
+    val resolvedFg = when {
+        isCreamFill -> DarkEmerald
+        contentColor == DarkEmerald || contentColor == OliveGreen || contentColor == DeepForestGreen -> CreamBeige
+        else -> contentColor
+    }
+    val pillBorder = if (isCreamFill) {
+        CreamBeige
+    } else {
+        GlassBorderCream
+    }
+
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = containerColor
+        color = resolvedBg,
+        border = BorderStroke(1.dp, pillBorder)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
+            color = resolvedFg,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp)
         )
     }
 }
@@ -241,7 +780,7 @@ fun PulsingLiveDot(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(10.dp)
                 .clip(CircleShape)
-                .background(EmeraldLive.copy(alpha = alpha * 0.45f))
+                .background(EmeraldLive.copy(alpha = alpha * 0.42f))
         )
         Box(
             modifier = Modifier
@@ -260,45 +799,12 @@ fun InstantSearchBar(
     modifier: Modifier = Modifier,
     testTag: String = "search_input"
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(testTag),
-        placeholder = {
-            Text(
-                text = placeholder,
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextForestMuted
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = "Search",
-                tint = TextForestMuted
-            )
-        },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Clear search",
-                        tint = TextForestMuted
-                    )
-                }
-            }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = PureWhite,
-            unfocusedContainerColor = PureWhite,
-            focusedBorderColor = DeepForestGreen,
-            unfocusedBorderColor = ParchmentBorder
-        )
+    GlassSearchPill(
+        query = query,
+        onQueryChange = onQueryChange,
+        placeholder = placeholder,
+        modifier = modifier,
+        testTag = testTag
     )
 }
 
@@ -309,8 +815,8 @@ fun ShimmerSkeletonCard(
 ) {
     val transition = rememberInfiniteTransition(label = "shimmer")
     val alpha by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.85f,
+        initialValue = 0.32f,
+        targetValue = 0.62f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 900),
             repeatMode = RepeatMode.Reverse
@@ -321,9 +827,15 @@ fun ShimmerSkeletonCard(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(18.dp))
-            .background(SecondaryParchment.copy(alpha = alpha))
-            .border(1.dp, ParchmentBorder, RoundedCornerShape(18.dp))
+            .glassDropShadow(
+                cornerRadius = 24.dp,
+                blurRadius = 14.dp,
+                offsetY = 6.dp,
+                color = Color.Black.copy(alpha = 0.42f)
+            )
+            .clip(RoundedCornerShape(24.dp))
+            .background(SmokedGlassElevatedTop.copy(alpha = alpha))
+            .border(1.dp, GlassBorderCream, RoundedCornerShape(24.dp))
     )
 }
 
@@ -336,48 +848,53 @@ fun EmptyStateCard(
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    ParchmentCard(modifier = modifier) {
+    GlassBentoCard(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp),
+                .padding(vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = SecondaryParchment,
-                modifier = Modifier.size(60.dp)
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(CreamBeige.copy(alpha = 0.14f))
+                    .border(1.dp, GlassBorderCream, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = DeepForestGreen,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = ChampagneGold,
+                    modifier = Modifier.size(28.dp)
+                )
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = DeepForestGreen,
-                textAlign = TextAlign.Center
+                color = OnGlassInk,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextForestMuted,
+                color = OnGlassInkMuted,
                 textAlign = TextAlign.Center
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = onAction,
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepForestGreen),
-                    shape = RoundedCornerShape(14.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CreamBeige,
+                        contentColor = DarkEmerald
+                    ),
+                    shape = RoundedCornerShape(50)
                 ) {
-                    Text(actionLabel)
+                    Text(actionLabel, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -389,6 +906,7 @@ fun SectionHeaderRow(
     title: String,
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null,
+    onDarkSurface: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -399,18 +917,19 @@ fun SectionHeaderRow(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = DeepForestGreen,
+            color = OnDarkCream,
             fontWeight = FontWeight.Bold
         )
         if (actionText != null && onActionClick != null) {
             Text(
                 text = actionText,
                 style = MaterialTheme.typography.labelLarge,
-                color = SoftEmerald,
+                color = CreamBeige,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(50))
                     .clickable(onClick = onActionClick)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
     }

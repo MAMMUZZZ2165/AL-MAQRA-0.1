@@ -38,6 +38,40 @@ data class CachedAyahEntity(
     val page: Int
 )
 
+@Entity(tableName = "offline_reading_progress")
+data class OfflineReadingProgressEntity(
+    @PrimaryKey val userId: String,
+    val lastReadSurah: Int = 1,
+    val lastReadAyah: Int = 1,
+    val lastReadSurahName: String = "Al-Fatihah",
+    val todayReadingMinutes: Long = 0L,
+    val totalReadingMinutes: Long = 0L,
+    val streakDays: Long = 1L,
+    val pendingSyncMinutes: Long = 0L,
+    val hasUnsyncedChanges: Boolean = false,
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "offline_recent_reads")
+data class OfflineRecentReadEntity(
+    @PrimaryKey val surahNumber: Int,
+    val surahName: String,
+    val arabicName: String,
+    val lastAyahNumber: Int,
+    val totalAyahs: Int,
+    val lastReadAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "offline_juz_progress")
+data class OfflineJuzProgressEntity(
+    @PrimaryKey val juzNumber: Int,
+    val status: String = "not_started",
+    val completionPercent: Long = 0L,
+    val memorizedSurahsCount: Long = 0L,
+    val teacherNotes: String = "",
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
 @Dao
 interface QuranDao {
     @Query("SELECT * FROM cached_surahs ORDER BY number ASC")
@@ -54,13 +88,58 @@ interface QuranDao {
     )
     suspend fun getAyahs(surahNumber: Int, edition: String): List<CachedAyahEntity>
 
+    @Query(
+        "SELECT * FROM cached_ayahs WHERE surahNumber = :surahNumber AND translationEdition = (SELECT translationEdition FROM cached_ayahs WHERE surahNumber = :surahNumber LIMIT 1) ORDER BY ayahNumber ASC"
+    )
+    suspend fun getAnyCachedAyahsForSurah(surahNumber: Int): List<CachedAyahEntity>
+
+    @Query("SELECT DISTINCT surahNumber FROM cached_ayahs ORDER BY surahNumber ASC")
+    fun observeCachedSurahNumbers(): Flow<List<Int>>
+
+    @Query("SELECT COUNT(*) FROM cached_ayahs")
+    fun observeCachedAyahCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAyahs(ayahs: List<CachedAyahEntity>)
+
+    @Query("DELETE FROM cached_ayahs WHERE surahNumber = :surahNumber")
+    suspend fun deleteCachedSurahAyahs(surahNumber: Int)
+
+    @Query("DELETE FROM cached_ayahs")
+    suspend fun clearAllCachedAyahs()
+
+    // Offline reading progress & recent reads
+    @Query("SELECT * FROM offline_reading_progress WHERE userId = :userId LIMIT 1")
+    fun observeOfflineProgress(userId: String): Flow<OfflineReadingProgressEntity?>
+
+    @Query("SELECT * FROM offline_reading_progress WHERE userId = :userId LIMIT 1")
+    suspend fun getOfflineProgressOnce(userId: String): OfflineReadingProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertOfflineProgress(progress: OfflineReadingProgressEntity)
+
+    @Query("SELECT * FROM offline_recent_reads ORDER BY lastReadAtMillis DESC LIMIT 12")
+    fun observeRecentReads(): Flow<List<OfflineRecentReadEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRecentRead(entry: OfflineRecentReadEntity)
+
+    @Query("SELECT * FROM offline_juz_progress ORDER BY juzNumber ASC")
+    fun observeOfflineJuzProgress(): Flow<List<OfflineJuzProgressEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertOfflineJuzProgress(items: List<OfflineJuzProgressEntity>)
 }
 
 @Database(
-    entities = [CachedSurahEntity::class, CachedAyahEntity::class],
-    version = 1,
+    entities = [
+        CachedSurahEntity::class,
+        CachedAyahEntity::class,
+        OfflineReadingProgressEntity::class,
+        OfflineRecentReadEntity::class,
+        OfflineJuzProgressEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 abstract class QuranDatabase : RoomDatabase() {

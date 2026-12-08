@@ -9,14 +9,19 @@ import com.example.data.model.AcademyConfig
 import com.example.data.model.AppNotification
 import com.example.data.model.Assessment
 import com.example.data.model.Certificate
+import com.example.data.model.ClassAttendanceLog
 import com.example.data.model.Course
 import com.example.data.model.Enrollment
+import com.example.data.model.FeedbackEntry
+import com.example.data.model.GroupMessage
 import com.example.data.model.HalaqahGroup
 import com.example.data.model.Invitation
 import com.example.data.model.JuzProgress
 import com.example.data.model.LiveClass
+import com.example.data.model.LiveClassMessage
 import com.example.data.model.PaymentRecord
 import com.example.data.model.QuranBookmark
+import com.example.data.model.StaffRoleRecord
 import com.example.data.model.StudyPlan
 import com.example.data.model.Teacher
 import com.example.data.model.UserProfile
@@ -38,7 +43,8 @@ class AlMaqraViewModel(
     private val repository: AlMaqraRepository,
     private val adminRepository: AdminRepository,
     private val preferencesStore: PreferencesStore,
-    val currentUserId: String
+    val currentUserId: String,
+    val currentUserEmail: String = ""
 ) : ViewModel() {
 
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -60,6 +66,9 @@ class AlMaqraViewModel(
     val userProfile: StateFlow<UserProfile> = repository.observeUserProfile(currentUserId)
         .map { it ?: UserProfile(id = currentUserId, userId = currentUserId) }
         .safeState(UserProfile(id = currentUserId, userId = currentUserId))
+
+    val myStaffRole: StateFlow<StaffRoleRecord?> = repository.observeMyStaffRole(currentUserEmail, currentUserId)
+        .safeState(null)
 
     val courses: StateFlow<List<Course>> = repository.observeActiveCourses(currentUserId)
         .map { list -> if (list.isEmpty()) AcademyCatalogDefaults.defaultCourses else list }
@@ -101,6 +110,9 @@ class AlMaqraViewModel(
     val invitations: StateFlow<List<Invitation>> = repository.observeMyInvitations(currentUserId)
         .safeState(emptyList())
 
+    val myFeedbacks: StateFlow<List<FeedbackEntry>> = repository.observeMyFeedbacks(currentUserId)
+        .safeState(emptyList())
+
     val teachers: StateFlow<List<Teacher>> = repository.observeActiveTeachers(currentUserId)
         .map { list -> if (list.isEmpty()) AcademyCatalogDefaults.defaultTeachers else list }
         .safeState(AcademyCatalogDefaults.defaultTeachers)
@@ -114,10 +126,24 @@ class AlMaqraViewModel(
     val arabicFontScale: StateFlow<Float> = preferencesStore.arabicFontScaleFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 1.0f)
 
+    val pushNotificationsEnabled: StateFlow<Boolean> = preferencesStore.pushNotificationsEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), true)
+
+    val dailyReminderEnabled: StateFlow<Boolean> = preferencesStore.dailyReminderEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), false)
+
+    val dailyReminderTime: StateFlow<Pair<Int, Int>> = preferencesStore.dailyReminderTimeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 6 to 30)
+
     init {
         viewModelScope.launch {
             val result = repository.ensureUserProfileExists()
             result.onSuccess { profile ->
+                repository.recordLoginEvent(
+                    displayName = profile.displayName,
+                    email = currentUserEmail.ifBlank { profile.email },
+                    role = profile.role
+                )
                 if (profile.role == "admin") {
                     adminRepository.seedAcademyCatalogIfEmpty()
                 }
@@ -145,13 +171,51 @@ class AlMaqraViewModel(
         }
     }
 
+    fun setPushNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesStore.setPushNotificationsEnabled(enabled)
+            _toastEvents.tryEmit(if (enabled) "Push notifications enabled." else "Push notifications paused.")
+        }
+    }
+
+    fun setDailyReminder(enabled: Boolean, hour: Int, minute: Int) {
+        viewModelScope.launch {
+            preferencesStore.setDailyReminder(enabled, hour, minute)
+            val label = String.format(java.util.Locale.US, "%02d:%02d", hour, minute)
+            _toastEvents.tryEmit(
+                if (enabled) "Daily Qur'an reminder scheduled for $label."
+                else "Daily Qur'an reminder turned off."
+            )
+        }
+    }
+
+    fun completeMandatoryOnboarding(
+        gender: String,
+        whatsappNumber: String,
+        onCompleted: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            repository.completeMandatoryOnboarding(gender, whatsappNumber)
+                .onSuccess {
+                    _toastEvents.tryEmit("Profile verified! Welcome to AL MAQRA.")
+                    onCompleted()
+                }
+                .onFailure { err ->
+                    _toastEvents.tryEmit(err.localizedMessage ?: "Please enter valid details.")
+                }
+        }
+    }
+
     fun updateProfile(
         displayName: String,
         phone: String,
         language: AppLanguage,
         dailyGoalMinutes: Long,
         showProgressToGroup: Boolean,
-        remindersEnabled: Boolean
+        remindersEnabled: Boolean,
+        country: String = userProfile.value.country,
+        dateOfBirth: String = userProfile.value.dateOfBirth,
+        gender: String = userProfile.value.gender
     ) {
         viewModelScope.launch {
             preferencesStore.setLanguage(language)
@@ -161,7 +225,11 @@ class AlMaqraViewModel(
                 preferredLanguage = language.code,
                 dailyGoalMinutes = dailyGoalMinutes,
                 showProgressToGroup = showProgressToGroup,
-                remindersEnabled = remindersEnabled
+                remindersEnabled = remindersEnabled,
+                country = country,
+                dateOfBirth = dateOfBirth,
+                gender = gender,
+                whatsappNumber = phone
             ).onSuccess {
                 _toastEvents.tryEmit("Profile saved successfully.")
             }.onFailure { err ->
@@ -184,6 +252,68 @@ class AlMaqraViewModel(
         }
     }
 
+    fun updateDailyGoal(unit: String, target: Long) {
+        viewModelScope.launch {
+            val label = if (unit.equals("pages", ignoreCase = true)) "pages" else "verses"
+            repository.updateDailyGoal(unit, target)
+                .onSuccess { _toastEvents.tryEmit("Daily goal set to $target $label/day.") }
+                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not save daily goal.") }
+        }
+    }
+
+    fun updateKhatmTarget(targetDays: Long, applyAsDailyGoal: Boolean, preferredUnit: String = "pages") {
+        viewModelScope.launch {
+            repository.updateKhatmTarget(targetDays, applyAsDailyGoal, preferredUnit)
+                .onSuccess {
+                    val suffix = if (applyAsDailyGoal) " & daily goal synced." else "."
+                    _toastEvents.tryEmit("Full Qur'an target set to $targetDays days$suffix")
+                }
+                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not save Khatm target.") }
+        }
+    }
+
+    fun logRecitationProgress(
+        addVerses: Long = 0L,
+        addPages: Long = 0L,
+        surahNumber: Int? = null,
+        ayahNumber: Int? = null,
+        surahName: String? = null,
+        silent: Boolean = false
+    ) {
+        viewModelScope.launch {
+            repository.recordQuranRecitationProgress(
+                addVerses = addVerses,
+                addPages = addPages,
+                surahNumber = surahNumber,
+                ayahNumber = ayahNumber,
+                surahName = surahName
+            ).onSuccess { khatmCompleted ->
+                if (khatmCompleted) {
+                    _toastEvents.tryEmit("MashaAllah! Full Qur'an Khatm completed!")
+                } else if (!silent) {
+                    val msg = when {
+                        addPages > 0L -> "Logged +$addPages ${if (addPages == 1L) "page" else "pages"} toward your daily goal."
+                        addVerses > 0L -> "Logged +$addVerses ${if (addVerses == 1L) "verse" else "verses"} toward your daily goal."
+                        else -> "Progress updated."
+                    }
+                    _toastEvents.tryEmit(msg)
+                }
+            }.onFailure { err ->
+                if (!silent) {
+                    _toastEvents.tryEmit(err.localizedMessage ?: "Could not update recitation progress.")
+                }
+            }
+        }
+    }
+
+    fun resetKhatmProgress(newTargetDays: Long? = null) {
+        viewModelScope.launch {
+            repository.resetKhatmProgress(newTargetDays)
+                .onSuccess { _toastEvents.tryEmit("New Full Qur'an Khatm started. Bismillah!") }
+                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not reset Khatm.") }
+        }
+    }
+
     fun saveJuzProgress(juzNumber: Int, status: String, percent: Long, surahsCount: Long) {
         viewModelScope.launch {
             repository.saveJuzProgress(juzNumber, status, percent, surahsCount)
@@ -199,7 +329,7 @@ class AlMaqraViewModel(
         feePlan: String,
         preferredTiming: String,
         currentLevel: String,
-        upiReference: String,
+        razorpayPaymentId: String,
         notes: String,
         onSubmitted: (enrollmentId: String, paymentId: String) -> Unit
     ) {
@@ -211,13 +341,82 @@ class AlMaqraViewModel(
                 feePlan = feePlan,
                 preferredTiming = preferredTiming,
                 currentLevel = currentLevel,
-                upiReference = upiReference,
+                razorpayPaymentId = razorpayPaymentId,
                 notes = notes
             ).onSuccess { (enrId, payId) ->
-                _toastEvents.tryEmit("Enrollment submitted! Confirm via WhatsApp to finalize.")
+                _toastEvents.tryEmit(
+                    if (razorpayPaymentId.isNotBlank()) "Razorpay payment recorded & enrollment submitted!"
+                    else "Enrollment submitted! Confirm on WhatsApp to finalize."
+                )
                 onSubmitted(enrId, payId)
             }.onFailure { err ->
                 _toastEvents.tryEmit(err.localizedMessage ?: "Could not submit enrollment.")
+            }
+        }
+    }
+
+    fun updateMyEnrollment(
+        enrollmentId: String,
+        studentName: String,
+        studentPhone: String,
+        feePlan: String,
+        amountInr: Long,
+        preferredTiming: String,
+        currentLevel: String,
+        notes: String
+    ) {
+        viewModelScope.launch {
+            repository.updateMyEnrollment(
+                enrollmentId = enrollmentId,
+                studentName = studentName,
+                studentPhone = studentPhone,
+                feePlan = feePlan,
+                amountInr = amountInr,
+                preferredTiming = preferredTiming,
+                currentLevel = currentLevel,
+                notes = notes
+            ).onSuccess {
+                _toastEvents.tryEmit("Registration updated successfully.")
+            }.onFailure { err ->
+                _toastEvents.tryEmit(err.localizedMessage ?: "Failed to update registration.")
+            }
+        }
+    }
+
+    fun deleteMyEnrollment(enrollmentId: String) {
+        viewModelScope.launch {
+            repository.deleteMyEnrollment(enrollmentId)
+                .onSuccess { _toastEvents.tryEmit("Course registration deleted.") }
+                .onFailure { err -> _toastEvents.tryEmit(err.localizedMessage ?: "Failed to delete registration.") }
+        }
+    }
+
+    fun updateGroupProfile(
+        groupId: String,
+        name: String,
+        arabicName: String,
+        description: String,
+        courseFocus: String,
+        schedule: String,
+        publicGroup: Boolean,
+        avatarBase64: String,
+        gender: String = "All"
+    ) {
+        viewModelScope.launch {
+            repository.updateGroupProfile(
+                groupId = groupId,
+                name = name,
+                arabicName = arabicName,
+                description = description,
+                courseFocus = courseFocus,
+                schedule = schedule,
+                publicGroup = publicGroup,
+                avatarBase64 = avatarBase64,
+                gender = gender
+            ).onSuccess {
+                _toastEvents.tryEmit("Group profile updated.")
+            }.onFailure { err ->
+                _toastEvents.tryEmit(err.localizedMessage ?: "Failed to update group profile.")
             }
         }
     }
@@ -233,8 +432,49 @@ class AlMaqraViewModel(
     fun leavePublicGroup(group: HalaqahGroup) {
         viewModelScope.launch {
             repository.leavePublicGroup(group)
-                .onSuccess { _toastEvents.tryEmit("Left ${group.name}") }
-                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Unable to leave group") }
+                .onSuccess { _toastEvents.tryEmit("Exited ${group.name}") }
+                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Unable to exit group") }
+        }
+    }
+
+    fun observeGroupMessages(groupId: String): kotlinx.coroutines.flow.Flow<List<GroupMessage>> =
+        repository.observeGroupMessages(groupId, currentUserId)
+            .catch { emit(emptyList()) }
+
+    fun sendGroupTextMessage(groupId: String, text: String) {
+        viewModelScope.launch {
+            val profile = userProfile.value
+            val senderName = profile.displayName.ifBlank { currentUserEmail.substringBefore("@").ifBlank { "Member" } }
+            repository.sendGroupTextMessage(
+                groupId = groupId,
+                senderName = senderName,
+                senderRole = profile.role.ifBlank { "student" },
+                text = text
+            ).onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not send message") }
+        }
+    }
+
+    fun sendGroupVoiceMessage(groupId: String, audioBase64: String, durationSeconds: Long) {
+        viewModelScope.launch {
+            val profile = userProfile.value
+            val senderName = profile.displayName.ifBlank { currentUserEmail.substringBefore("@").ifBlank { "Member" } }
+            repository.sendGroupVoiceMessage(
+                groupId = groupId,
+                senderName = senderName,
+                senderRole = profile.role.ifBlank { "student" },
+                audioBase64 = audioBase64,
+                durationSeconds = durationSeconds
+            ).onSuccess {
+                _toastEvents.tryEmit("Voice message sent (${durationSeconds}s)")
+            }.onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not send voice note") }
+        }
+    }
+
+    fun deleteGroupMessage(groupId: String, messageId: String) {
+        viewModelScope.launch {
+            repository.deleteGroupMessage(groupId, messageId)
+                .onSuccess { _toastEvents.tryEmit("Message deleted") }
+                .onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Delete failed") }
         }
     }
 
@@ -246,9 +486,112 @@ class AlMaqraViewModel(
         }
     }
 
+    fun observeClassAttendanceLogs(liveClassId: String): kotlinx.coroutines.flow.Flow<List<ClassAttendanceLog>> =
+        repository.observeClassAttendanceLogs(liveClassId, currentUserId)
+            .catch { emit(emptyList()) }
+
+    fun observeClassMessages(liveClassId: String): kotlinx.coroutines.flow.Flow<List<LiveClassMessage>> =
+        repository.observeClassMessages(liveClassId, currentUserId)
+            .catch { emit(emptyList()) }
+
+    fun joinAudioMeetingRoom(
+        liveClass: LiveClass,
+        onJoined: (logId: String, joinedAtMillis: Long) -> Unit
+    ) {
+        viewModelScope.launch {
+            val profile = userProfile.value
+            val name = profile.displayName.ifBlank { currentUserEmail.substringBefore("@").ifBlank { "Participant" } }
+            repository.joinAudioMeetingRoom(
+                liveClass = liveClass,
+                userName = name,
+                userEmail = currentUserEmail.ifBlank { profile.email },
+                role = profile.role.ifBlank { "student" }
+            ).onSuccess { (logId, joinedAtMillis) ->
+                _toastEvents.tryEmit("Joined ${liveClass.title} • Auto-attendance recorded")
+                onJoined(logId, joinedAtMillis)
+            }.onFailure { err ->
+                _toastEvents.tryEmit(err.localizedMessage ?: "Joined room (local session)")
+                onJoined("", System.currentTimeMillis())
+            }
+        }
+    }
+
+    fun leaveAudioMeetingRoom(liveClassId: String, logId: String, joinedAtMillis: Long) {
+        viewModelScope.launch {
+            repository.leaveAudioMeetingRoom(liveClassId, logId, joinedAtMillis)
+                .onSuccess { _toastEvents.tryEmit("Left class • Leave time & duration saved") }
+        }
+    }
+
+    fun sendClassTextMessage(liveClassId: String, text: String) {
+        viewModelScope.launch {
+            val profile = userProfile.value
+            val name = profile.displayName.ifBlank { currentUserEmail.substringBefore("@").ifBlank { "Participant" } }
+            repository.sendClassTextMessage(
+                liveClassId = liveClassId,
+                senderName = name,
+                senderRole = profile.role.ifBlank { "student" },
+                text = text
+            ).onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not send message") }
+        }
+    }
+
+    fun sendClassVoiceMessage(liveClassId: String, audioBase64: String, durationSeconds: Long) {
+        viewModelScope.launch {
+            val profile = userProfile.value
+            val name = profile.displayName.ifBlank { currentUserEmail.substringBefore("@").ifBlank { "Participant" } }
+            repository.sendClassVoiceMessage(
+                liveClassId = liveClassId,
+                senderName = name,
+                senderRole = profile.role.ifBlank { "student" },
+                audioBase64 = audioBase64,
+                durationSeconds = durationSeconds
+            ).onSuccess {
+                _toastEvents.tryEmit("Mic audio shared (${durationSeconds}s)")
+            }.onFailure { _toastEvents.tryEmit(it.localizedMessage ?: "Could not share mic audio") }
+        }
+    }
+
+    fun deleteClassMessage(liveClassId: String, messageId: String) {
+        viewModelScope.launch {
+            repository.deleteClassMessage(liveClassId, messageId)
+                .onSuccess { _toastEvents.tryEmit("Message deleted") }
+        }
+    }
+
     fun markNotificationRead(id: String) {
         viewModelScope.launch {
             repository.markNotificationRead(id)
+        }
+    }
+
+    fun deleteNotification(id: String) {
+        viewModelScope.launch {
+            repository.deleteNotification(id)
+                .onSuccess { _toastEvents.tryEmit("Notification cleared.") }
+        }
+    }
+
+    fun clearAllNotifications() {
+        val ids = notifications.value.map { it.id }.filter { it.isNotBlank() }
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            repository.clearNotifications(ids)
+                .onSuccess { count ->
+                    if (count > 0) _toastEvents.tryEmit("Cleared $count notification(s).")
+                }
+        }
+    }
+
+    fun purgeExpiredNotifications(ttlMillis: Long = 60_000L) {
+        val now = System.currentTimeMillis()
+        val expiredIds = notifications.value.filter { item ->
+            val createdMs = item.createdAt?.toDate()?.time ?: return@filter false
+            (now - createdMs) >= ttlMillis
+        }.map { it.id }.filter { it.isNotBlank() }
+        if (expiredIds.isEmpty()) return
+        viewModelScope.launch {
+            repository.clearNotifications(expiredIds)
         }
     }
 
@@ -275,6 +618,31 @@ class AlMaqraViewModel(
                 referralCode = profile.referralCode.ifBlank { "MAQRA-${currentUserId.take(6).uppercase()}" },
                 inviteeLabel = inviteeLabel
             )
+        }
+    }
+
+    fun submitFeedback(
+        rating: Int,
+        category: String,
+        message: String,
+        onSubmitted: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val profile = userProfile.value
+            val safeName = profile.displayName.ifBlank { currentUserEmail.substringBefore("@").ifBlank { "Student" } }
+            val safeEmail = currentUserEmail.ifBlank { profile.email }
+            repository.submitFeedback(
+                studentName = safeName,
+                studentEmail = safeEmail,
+                rating = rating,
+                category = category,
+                message = message
+            ).onSuccess {
+                _toastEvents.tryEmit("JazakAllah Khair! Your feedback has been sent to the AL MAQRA Admin.")
+                onSubmitted()
+            }.onFailure { err ->
+                _toastEvents.tryEmit(err.localizedMessage ?: "Failed to send feedback.")
+            }
         }
     }
 }

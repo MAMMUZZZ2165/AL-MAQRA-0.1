@@ -17,6 +17,16 @@
         "dailyGoalMinutes": { "type": "integer" },
         "todayReadingMinutes": { "type": "integer" },
         "totalReadingMinutes": { "type": "integer" },
+        "dailyGoalUnit": { "type": "string", "enum": ["verses", "pages"] },
+        "dailyGoalTarget": { "type": "integer" },
+        "todayRecitedVerses": { "type": "integer" },
+        "todayRecitedPages": { "type": "integer" },
+        "dailyProgressDateKey": { "type": "string" },
+        "khatmTargetDays": { "type": "integer" },
+        "khatmStartDateMillis": { "type": "integer" },
+        "khatmRecitedVerses": { "type": "integer" },
+        "khatmRecitedPages": { "type": "integer" },
+        "khatmCompletedCount": { "type": "integer" },
         "streakDays": { "type": "integer" },
         "attendedSessionsCount": { "type": "integer" },
         "completedTestsCount": { "type": "integer" },
@@ -295,19 +305,36 @@
     },
     "AcademyConfig": {
       "title": "AcademyConfig",
-      "description": "Academy-wide UPI, WhatsApp, and placement notice settings.",
+      "description": "Academy-wide payment, WhatsApp, feature toggles (Special Day, Daily Quotes, Qur'an Audio), and notice settings.",
       "type": "object",
       "properties": {
         "academyName": { "type": "string" },
         "whatsappNumber": { "type": "string" },
+        "whatsappChannelUrl": { "type": "string" },
+        "razorpayMerchantName": { "type": "string" },
+        "razorpayKeyId": { "type": "string" },
+        "razorpayPaymentLink": { "type": "string" },
+        "specialDayNote": { "type": "string" },
+        "specialDayBadge": { "type": "string" },
+        "specialDayTitle": { "type": "string" },
+        "specialDayArabic": { "type": "string" },
+        "customDailyQuotes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
         "upiId": { "type": "string" },
         "upiPayeeName": { "type": "string" },
         "assessmentNotice": { "type": "string" },
         "referralRewardInr": { "type": "integer" },
         "publicConfig": { "type": "boolean" },
+        "quranEnabled": { "type": "boolean" },
+        "selfLearningEnabled": { "type": "boolean" },
+        "kidsQaidaEnabled": { "type": "boolean" },
+        "specialDayEnabled": { "type": "boolean" },
+        "dailyQuotesEnabled": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["academyName", "whatsappNumber", "upiId", "publicConfig", "updatedAt"]
+      "required": ["academyName", "whatsappNumber", "publicConfig", "updatedAt"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
@@ -318,6 +345,24 @@
         "grantedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "grantedAt"]
+    },
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "In-app user feedback submitted for AL MAQRA Admin review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "rating": { "type": "integer" },
+        "category": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "reviewed"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "rating", "category", "message", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -326,8 +371,8 @@
     "/users/{userId}/bookmarks/{bookmarkId}": { "schema": { "$ref": "#/entities/QuranBookmark" }, "description": "User Qur'an bookmarks." },
     "/users/{userId}/aiMessages/{messageId}": { "schema": { "$ref": "#/entities/AiMessage" }, "description": "User AI Tajweed Mentor conversation messages." },
     "/users/{userId}/studyPlans/{planId}": { "schema": { "$ref": "#/entities/StudyPlan" }, "description": "User study plans." },
-    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Official AL MAQRA courses catalog." },
-    "/groups/{groupId}": { "schema": { "$ref": "#/entities/HalaqahGroup" }, "description": "Public and private Halaqah groups." },
+    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Official AL MAQRA courses catalog (Admin managed)." },
+    "/groups/{groupId}": { "schema": { "$ref": "#/entities/HalaqahGroup" }, "description": "Public and private Halaqah groups (Admin created)." },
     "/enrollments/{enrollmentId}": { "schema": { "$ref": "#/entities/Enrollment" }, "description": "Course enrollment and allocation workflow records." },
     "/payments/{paymentId}": { "schema": { "$ref": "#/entities/PaymentRecord" }, "description": "UPI/WhatsApp payment requests verified exclusively by admins." },
     "/liveClasses/{classId}": { "schema": { "$ref": "#/entities/LiveClass" }, "description": "Authorized live Google Meet sessions and attendance." },
@@ -335,8 +380,9 @@
     "/certificates/{certificateId}": { "schema": { "$ref": "#/entities/Certificate" }, "description": "Issued completion certificates." },
     "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "User notifications and messages." },
     "/invitations/{invitationId}": { "schema": { "$ref": "#/entities/Invitation" }, "description": "Referral invitations and rewards." },
-    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Faculty profiles." },
+    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/Teacher" }, "description": "Faculty profiles (Admin managed)." },
     "/academyConfig/{configId}": { "schema": { "$ref": "#/entities/AcademyConfig" }, "description": "Academy UPI and WhatsApp configuration." },
-    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Authorized admin UIDs." }
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Authorized admin UIDs." },
+    "/feedbacks/{feedbackId}": { "schema": { "$ref": "#/entities/FeedbackEntry" }, "description": "In-app user feedbacks visible to Admins." }
   }
 }
