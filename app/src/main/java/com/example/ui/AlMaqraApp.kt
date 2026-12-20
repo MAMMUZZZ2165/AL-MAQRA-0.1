@@ -199,9 +199,11 @@ import com.example.viewmodel.AlMaqraViewModel
 import com.example.viewmodel.QuranViewModel
 import com.example.viewmodel.SelfLearningViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 private enum class SecondaryDestination {
@@ -221,9 +223,15 @@ private enum class SecondaryDestination {
 @Composable
 fun AlMaqraApp() {
     val context = LocalContext.current.applicationContext
-    val auth = remember { Firebase.auth }
-    val currentUser by remember(auth) { auth.authStateFlow() }
-        .collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val auth = remember(context) {
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            runCatching { Firebase.auth }.getOrNull()
+        } else {
+            null
+        }
+    }
+    val currentUser by remember(auth) { auth?.authStateFlow() ?: flowOf(null) }
+        .collectAsStateWithLifecycle(initialValue = auth?.currentUser)
 
     val preferencesStore = remember(context) { PreferencesStore(context) }
     val persistedLanguage by preferencesStore.languageFlow
@@ -1235,72 +1243,68 @@ private fun AuthenticatedAlMaqraShell(
                         )
                     },
                     topBar = {
-                        val topInk = OnDarkCream
-                        // Solid Fixed Dark Emerald Top Header (non-transparent, pins firmly above scrollable content)
-                        Surface(
-                            color = DarkEmerald,
-                            shape = RectangleShape,
-                            shadowElevation = 0.dp,
-                            tonalElevation = 0.dp,
-                            modifier = Modifier.fillMaxWidth()
+                        val isHomeTab = secondaryDestination == SecondaryDestination.NONE && pagerState.currentPage == 0
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .statusBarsPadding()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                // Left: Back or Menu circular glass button
+                                if (secondaryDestination != SecondaryDestination.NONE) {
+                                    GlassCircularIconButton(
+                                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Back",
+                                        darkBackdrop = true,
+                                        onClick = { secondaryDestination = SecondaryDestination.NONE },
+                                        size = 42.dp,
+                                        testTag = "topbar_back_btn"
+                                    )
+                                } else {
+                                    GlassTooltipAnchor(
+                                        tooltipId = PrimaryTooltipIds.TOP_MENU,
+                                        title = "Academy Menu",
+                                        description = "Open Mishary offline Qur'an MP3, AI Tajweed Mentor, Live Classes & Dashboards.",
+                                        icon = Icons.Rounded.Menu,
+                                        placement = GlassTooltipPlacement.BELOW,
+                                        alignment = GlassTooltipAlign.START,
+                                        forceVisible = forcedTopTooltipId == PrimaryTooltipIds.TOP_MENU,
+                                        autoDismissMillis = 3800L,
+                                        onDismissForced = { if (forcedTopTooltipId == PrimaryTooltipIds.TOP_MENU) forcedTopTooltipId = null }
                                     ) {
-                                        if (secondaryDestination != SecondaryDestination.NONE) {
-                                            GlassCircularIconButton(
-                                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "Back",
-                                                darkBackdrop = true,
-                                                onClick = { secondaryDestination = SecondaryDestination.NONE },
-                                                testTag = "topbar_back_btn"
-                                            )
-                                        } else {
-                                            GlassTooltipAnchor(
-                                                tooltipId = PrimaryTooltipIds.TOP_MENU,
-                                                title = "Academy Menu",
-                                                description = "Open Mishary offline Qur'an MP3, AI Tajweed Mentor, Live Classes & Dashboards.",
-                                                icon = Icons.Rounded.Menu,
-                                                placement = GlassTooltipPlacement.BELOW,
-                                                alignment = GlassTooltipAlign.START,
-                                                forceVisible = forcedTopTooltipId == PrimaryTooltipIds.TOP_MENU,
-                                                autoDismissMillis = 3800L,
-                                                onDismissForced = { if (forcedTopTooltipId == PrimaryTooltipIds.TOP_MENU) forcedTopTooltipId = null }
-                                            ) {
-                                                GlassCircularIconButton(
-                                                    icon = Icons.Rounded.Menu,
-                                                    contentDescription = "Open menu",
-                                                    darkBackdrop = true,
-                                                    onClick = {
-                                                        tooltipTourState.onTargetInteracted(PrimaryTooltipIds.TOP_MENU)
-                                                        scope.launch { drawerState.open() }
-                                                    },
-                                                    onLongClick = { forcedTopTooltipId = PrimaryTooltipIds.TOP_MENU },
-                                                    testTag = "open_drawer_btn"
-                                                )
-                                            }
-                                        }
+                                        GlassCircularIconButton(
+                                            icon = Icons.Rounded.Menu,
+                                            contentDescription = "Open menu",
+                                            darkBackdrop = true,
+                                            onClick = {
+                                                tooltipTourState.onTargetInteracted(PrimaryTooltipIds.TOP_MENU)
+                                                scope.launch { drawerState.open() }
+                                            },
+                                            onLongClick = { forcedTopTooltipId = PrimaryTooltipIds.TOP_MENU },
+                                            size = 42.dp,
+                                            testTag = "open_drawer_btn"
+                                        )
+                                    }
+                                }
 
-                                        Text(
-                                            text = topTitle,
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 18.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = topInk,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                // Right: Action cluster matching mockup (Analytics + Bell + Avatar on Home; Bell on others)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (isHomeTab) {
+                                        GlassCircularIconButton(
+                                            icon = Icons.Outlined.BarChart,
+                                            contentDescription = "Progress & Analytics",
+                                            darkBackdrop = true,
+                                            onClick = { secondaryDestination = SecondaryDestination.PROGRESS },
+                                            size = 40.dp,
+                                            testTag = "topbar_analytics_btn"
                                         )
                                     }
 
@@ -1329,10 +1333,36 @@ private fun AuthenticatedAlMaqraShell(
                                             testTag = "notifications_bell_btn"
                                         )
                                     }
+
+                                    if (isHomeTab) {
+                                        UserAvatar(
+                                            name = profile.displayName.ifBlank { user.displayName ?: "M" },
+                                            photoUrl = profile.photoUrl,
+                                            size = 40.dp,
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .clickable { navigateToPrimaryTab(3) }
+                                                .testTag("topbar_profile_avatar")
+                                        )
+                                    }
                                 }
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = GlassBorderCream.copy(alpha = 0.24f)
+                            }
+
+                            // Center Title on non-Home screens (matches Statistic / Profile headers in mockup)
+                            if (!isHomeTab) {
+                                Text(
+                                    text = topTitle,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = OnDarkCream,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(horizontal = 60.dp)
                                 )
                             }
                         }
@@ -1650,95 +1680,133 @@ private fun DockedEmeraldNavBar(
         )
     }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RectangleShape,
-        color = DarkEmerald,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = GlassBorderCream.copy(alpha = 0.26f)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tabs.forEach { (idx, label, outlinedIcon) ->
-                    val isSelected = selectedIndex == idx
-                    val selectedIcon = when (idx) {
-                        0 -> Icons.Rounded.Home
-                        1 -> Icons.Rounded.Groups
-                        2 -> Icons.Rounded.School
-                        else -> Icons.Rounded.Person
-                    }
-                    val (tipTitle, tipDesc) = tabDescriptions[idx] ?: (label to "Open $label")
-                    val align = when (idx) {
-                        0 -> GlassTooltipAlign.START
-                        tabs.lastIndex -> GlassTooltipAlign.END
-                        else -> GlassTooltipAlign.CENTER
-                    }
+        val dockShape = RoundedCornerShape(50)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassDropShadow(
+                    cornerRadius = 34.dp,
+                    blurRadius = 20.dp,
+                    offsetY = 8.dp,
+                    color = Color.Black.copy(alpha = 0.48f)
+                )
+                .clip(dockShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            SmokedGlassElevatedTop,
+                            SmokedGlassBottom
+                        )
+                    )
+                )
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to CreamBeige.copy(alpha = 0.14f),
+                            0.45f to Color.Transparent,
+                            1.0f to Color.Transparent
+                        )
+                    )
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
+                    shape = dockShape
+                )
+                .padding(horizontal = 8.dp, vertical = 7.dp)
+                .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { (idx, label, outlinedIcon) ->
+                val isSelected = selectedIndex == idx
+                val selectedIcon = when (idx) {
+                    0 -> Icons.Rounded.Home
+                    1 -> Icons.Rounded.Groups
+                    2 -> Icons.Rounded.School
+                    else -> Icons.Rounded.Person
+                }
+                val (tipTitle, tipDesc) = tabDescriptions[idx] ?: (label to "Open $label")
+                val align = when (idx) {
+                    0 -> GlassTooltipAlign.START
+                    tabs.lastIndex -> GlassTooltipAlign.END
+                    else -> GlassTooltipAlign.CENTER
+                }
 
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GlassTooltipAnchor(
-                            tooltipId = "nav_tab_tooltip_$idx",
-                            title = tipTitle,
-                            description = tipDesc,
-                            icon = outlinedIcon,
-                            placement = GlassTooltipPlacement.ABOVE,
-                            alignment = align,
-                            forceVisible = longPressedTab == idx,
-                            autoDismissMillis = 3500L,
-                            onDismissForced = { if (longPressedTab == idx) longPressedTab = null }
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 64.dp, minHeight = 52.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .combinedClickable(
-                                        onClick = { onSelectTab(idx) },
-                                        onLongClick = { longPressedTab = idx }
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
-                                    .testTag("bottom_nav_$idx"),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(56.dp)
-                                        .height(30.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(
-                                            if (isSelected) CreamBeige else Color.Transparent
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isSelected) selectedIcon else outlinedIcon,
-                                        contentDescription = label,
-                                        tint = if (isSelected) DarkEmerald else CreamBeige.copy(alpha = 0.78f),
-                                        modifier = Modifier.size(21.dp)
-                                    )
-                                }
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    color = if (isSelected) CreamBeige else CreamBeige.copy(alpha = 0.70f),
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                GlassTooltipAnchor(
+                    tooltipId = "nav_tab_tooltip_$idx",
+                    title = tipTitle,
+                    description = tipDesc,
+                    icon = outlinedIcon,
+                    placement = GlassTooltipPlacement.ABOVE,
+                    alignment = align,
+                    forceVisible = longPressedTab == idx,
+                    autoDismissMillis = 3500L,
+                    onDismissForced = { if (longPressedTab == idx) longPressedTab = null },
+                    modifier = if (isSelected) Modifier.weight(1f) else Modifier
+                ) {
+                    if (isSelected) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .padding(horizontal = 4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(CreamBeige)
+                                .border(1.dp, CreamGlowSoft, RoundedCornerShape(50))
+                                .combinedClickable(
+                                    onClick = { onSelectTab(idx) },
+                                    onLongClick = { longPressedTab = idx }
                                 )
-                            }
+                                .padding(horizontal = 14.dp)
+                                .testTag("bottom_nav_$idx"),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = selectedIcon,
+                                contentDescription = label,
+                                tint = DarkEmerald,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                color = DarkEmerald,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CreamBeige.copy(alpha = 0.92f))
+                                .border(1.dp, CreamGlowSoft.copy(alpha = 0.85f), CircleShape)
+                                .combinedClickable(
+                                    onClick = { onSelectTab(idx) },
+                                    onLongClick = { longPressedTab = idx }
+                                )
+                                .testTag("bottom_nav_$idx"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = outlinedIcon,
+                                contentDescription = label,
+                                tint = DarkEmerald,
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
                     }
                 }

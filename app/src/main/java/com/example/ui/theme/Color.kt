@@ -15,20 +15,19 @@ val OliveLuminance = Color(0xFF285C42)
 val OliveSoftMist = Color(0xFF476F5A)
 val CreamGlowSoft = Color(0xFFFAF6EC)
 val CreamBeigeDeep = Color(0xFFE5DAC0)
-// Translucent inner dark-glass surface for inputs, nested pills & chips inside dark glass cards
-val CreamSandFill = Color(0xFF071B13).copy(alpha = 0.62f)
+// Translucent inner frosted glass surface for inputs, nested pills & stat tiles inside glass cards
+val CreamSandFill = Color(0xFF3E594D).copy(alpha = 0.34f)
 
-// Dark Tinted Glassmorphism Surface & Crisp 1px Cream Beige Border Tokens
-// Matches rgba(2, 17, 12, 0.55) dark glass with rgba(243, 235, 214, 0.35) cream borders
-val SmokedGlassTop = Color(0xFF082017).copy(alpha = 0.62f)
-val SmokedGlassBottom = Color(0xFF02110C).copy(alpha = 0.55f)
-val SmokedGlassElevatedTop = Color(0xFF0E2B20).copy(alpha = 0.72f)
-val SmokedGlassElevatedBottom = Color(0xFF041710).copy(alpha = 0.64f)
-val SmokedGlassPillFill = Color(0xFF02110C).copy(alpha = 0.48f)
-val SmokedGlassBorderTop = Color(0xFFF3EBD6).copy(alpha = 0.85f)
-val SmokedGlassBorderBottom = Color(0xFFF3EBD6).copy(alpha = 0.58f)
-val SmokedSheetSurface = Color(0xFF071A13)
-val SmokedSheetSurfaceElevated = Color(0xFF102A20)
+// Luminous Smoked Sage-Emerald Glassmorphism Surfaces & Refined Champagne Hairline Borders
+val SmokedGlassTop = Color(0xFF2E493D).copy(alpha = 0.44f)
+val SmokedGlassBottom = Color(0xFF0E221A).copy(alpha = 0.50f)
+val SmokedGlassElevatedTop = Color(0xFF395649).copy(alpha = 0.54f)
+val SmokedGlassElevatedBottom = Color(0xFF142A21).copy(alpha = 0.60f)
+val SmokedGlassPillFill = Color(0xFF3B5549).copy(alpha = 0.38f)
+val SmokedGlassBorderTop = Color(0xFFF3EBD6).copy(alpha = 0.54f)
+val SmokedGlassBorderBottom = Color(0xFFF3EBD6).copy(alpha = 0.22f)
+val SmokedSheetSurface = Color(0xFF0B1F17)
+val SmokedSheetSurfaceElevated = Color(0xFF153025)
 
 // Glassmorphism Surface & Border Aliases (unified across all cards & components)
 val GlassCardTop = SmokedGlassTop
@@ -36,9 +35,9 @@ val GlassCardBottom = SmokedGlassBottom
 val GlassCardSubtleTop = SmokedGlassTop
 val GlassCardSubtleBottom = SmokedGlassBottom
 val GlassPillSurface = SmokedGlassPillFill
-val GlassPillHighSurface = Color(0xFF0B2219).copy(alpha = 0.76f)
-val GlassBorderSpecular = Color(0xFFF3EBD6).copy(alpha = 0.90f)
-val GlassBorderCream = Color(0xFFF3EBD6).copy(alpha = 0.72f)
+val GlassPillHighSurface = Color(0xFF284136).copy(alpha = 0.64f)
+val GlassBorderSpecular = Color(0xFFF3EBD6).copy(alpha = 0.66f)
+val GlassBorderCream = Color(0xFFF3EBD6).copy(alpha = 0.36f)
 val GlassBorderDark = SmokedGlassBorderBottom
 
 // High-Contrast Ink Tokens for Dark Glassmorphism

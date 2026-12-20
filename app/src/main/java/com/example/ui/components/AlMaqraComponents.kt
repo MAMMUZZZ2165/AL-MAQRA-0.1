@@ -114,31 +114,31 @@ fun CinematicAlMaqraBackground(
         modifier = modifier
             .background(DarkEmerald)
     ) {
-        // 1. User's luxury Dark Emerald & Gold Silk satin wave photo at 70% opacity across every screen
+        // 1. Luxury Dark Emerald & Champagne-Gold Silk satin wave backdrop glowing vividly behind glass
         Image(
             painter = painterResource(id = R.drawable.bg_emerald_gold_silk),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            alpha = 0.70f,
+            alpha = 0.92f,
             modifier = Modifier.fillMaxSize()
         )
 
-        // 2. Subtle Dark Emerald atmospheric vignette + delicate Islamic geometric rosette filigree
+        // 2. Whisper-thin atmospheric emerald vignette preserving champagne-gold silk highlights
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             if (w <= 0f || h <= 0f) return@Canvas
 
-            val topAlpha = if (darkHero) 0.28f else if (fullCream) 0.30f else 0.18f
-            val midAlpha = if (fullCream) 0.18f else 0.08f
-            val bottomAlpha = if (darkHero) 0.42f else 0.28f
+            val topAlpha = if (darkHero) 0.22f else if (fullCream) 0.24f else 0.14f
+            val midAlpha = if (fullCream) 0.12f else 0.04f
+            val bottomAlpha = if (darkHero) 0.34f else 0.22f
 
             drawRect(
                 brush = Brush.verticalGradient(
                     colorStops = arrayOf(
                         0.0f to DarkEmerald.copy(alpha = topAlpha),
-                        0.32f to EmeraldDepthMid.copy(alpha = midAlpha),
-                        0.72f to DarkEmerald.copy(alpha = midAlpha + 0.06f),
+                        0.34f to EmeraldDepthMid.copy(alpha = midAlpha),
+                        0.72f to DarkEmerald.copy(alpha = midAlpha + 0.05f),
                         1.0f to DarkEmerald.copy(alpha = bottomAlpha)
                     )
                 )
@@ -253,9 +253,10 @@ fun GlassBentoCard(
             .background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to CreamBeige.copy(alpha = 0.11f),
-                        0.26f to Color.Transparent,
-                        1.0f to Color.Transparent
+                        0.0f to CreamBeige.copy(alpha = 0.15f),
+                        0.32f to Color.Transparent,
+                        0.85f to Color.Transparent,
+                        1.0f to CreamBeige.copy(alpha = 0.05f)
                     )
                 )
             )
@@ -376,12 +377,12 @@ fun GlassSearchPill(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(50.dp)
             .glassDropShadow(
-                cornerRadius = 27.dp,
-                blurRadius = 16.dp,
-                offsetY = 6.dp,
-                color = Color.Black.copy(alpha = 0.50f)
+                cornerRadius = 25.dp,
+                blurRadius = 14.dp,
+                offsetY = 5.dp,
+                color = Color.Black.copy(alpha = 0.36f)
             )
             .clip(shape)
             .background(
@@ -397,26 +398,17 @@ fun GlassSearchPill(
                 brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
                 shape = shape
             )
-            .padding(start = 8.dp, end = 12.dp)
+            .padding(start = 16.dp, end = 12.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(CreamBeige.copy(alpha = 0.14f))
-                .border(1.dp, GlassBorderCream, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = "Search",
-                tint = CreamBeige,
-                modifier = Modifier.size(19.dp)
-            )
-        }
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = "Search",
+            tint = CreamBeige.copy(alpha = 0.88f),
+            modifier = Modifier.size(20.dp)
+        )
         Box(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterStart
@@ -469,48 +461,64 @@ fun GlassSettingPillRow(
     subtitle: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    embedded: Boolean = false,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val corner = if (embedded) 18.dp else 24.dp
+    val shape = RoundedCornerShape(corner)
+    val shadowMod = if (embedded) {
+        Modifier
+    } else {
+        Modifier.glassDropShadow(
+            cornerRadius = corner,
+            blurRadius = 14.dp,
+            offsetY = 5.dp,
+            color = Color.Black.copy(alpha = 0.38f)
+        )
+    }
+    val fillBrush = if (embedded) {
+        Brush.linearGradient(
+            colors = listOf(
+                Color(0xFF425E51).copy(alpha = 0.36f),
+                Color(0xFF1F362C).copy(alpha = 0.38f)
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(SmokedGlassTop, SmokedGlassBottom)
+        )
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 62.dp)
-            .glassDropShadow(
-                cornerRadius = 24.dp,
-                blurRadius = 16.dp,
-                offsetY = 6.dp,
-                color = Color.Black.copy(alpha = 0.48f)
-            )
+            .defaultMinSize(minHeight = if (embedded) 56.dp else 62.dp)
+            .then(shadowMod)
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(SmokedGlassTop, SmokedGlassBottom)
-                )
-            )
+            .background(fillBrush)
             .border(
-                width = 1.dp,
+                width = 0.9.dp,
                 brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
                 shape = shape
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(CreamBeige.copy(alpha = 0.14f))
-                .border(1.dp, GlassBorderCream, CircleShape),
+                .size(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(CreamBeige.copy(alpha = 0.12f))
+                .border(0.8.dp, GlassBorderCream, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ChampagneGold,
-                modifier = Modifier.size(20.dp)
+                tint = CreamBeige,
+                modifier = Modifier.size(18.dp)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -538,8 +546,8 @@ fun GlassSettingPillRow(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                tint = CreamBeige.copy(alpha = 0.80f),
-                modifier = Modifier.size(22.dp)
+                tint = CreamBeige.copy(alpha = 0.78f),
+                modifier = Modifier.size(20.dp)
             )
         }
     }

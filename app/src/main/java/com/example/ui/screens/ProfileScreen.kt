@@ -310,8 +310,8 @@ fun ProfileScreen(
                             Spacer(Modifier.height(2.dp))
                             StatusPill(
                                 text = roleBadgeLabel,
-                                containerColor = EmeraldSoftTint,
-                                contentColor = OliveGreen
+                                containerColor = CreamBeige.copy(alpha = 0.16f),
+                                contentColor = CreamBeige
                             )
                         }
                     }
@@ -327,7 +327,7 @@ fun ProfileScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                // 3-Column Mini-Stat Row inside Frosted Container
+                // 3-Column Mini-Stat Row inside Frosted Container (Matches Mockup)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -351,7 +351,7 @@ fun ProfileScreen(
             }
         }
 
-        // 2. Account Settings Section (Wide Pill-Shaped Dark Glass Rows)
+        // 2. Account Settings Section (Grouped Smoked-Glass Container Matching Mockup)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -362,104 +362,126 @@ fun ProfileScreen(
                     modifier = Modifier.padding(start = 4.dp)
                 )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.Person,
-                    title = strings.personalInfo,
-                    subtitle = "${profile.gender.ifBlank { "Update gender" }} • ${profile.whatsappNumber.ifBlank { profile.phone }.ifBlank { "Add phone" }}",
-                    onClick = { activeSection = ProfileSubSection.PERSONAL_INFO }
-                )
+                GlassBentoCard(
+                    cornerRadius = 26.dp,
+                    contentPadding = 12.dp
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.Person,
+                            title = strings.personalInfo,
+                            subtitle = "${profile.gender.ifBlank { "Update gender" }} • ${profile.whatsappNumber.ifBlank { profile.phone }.ifBlank { "Add phone" }}",
+                            embedded = true,
+                            onClick = { activeSection = ProfileSubSection.PERSONAL_INFO }
+                        )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.NotificationsActive,
-                    title = "Daily Reminder",
-                    subtitle = if (dailyReminderEnabled) "Scheduled daily at $formattedReminder" else "Off • Tap to toggle",
-                    onClick = {
-                        onUpdateDailyReminder(!dailyReminderEnabled, dailyReminderTime.first, dailyReminderTime.second)
-                    },
-                    trailing = {
-                        Switch(
-                            checked = dailyReminderEnabled,
-                            onCheckedChange = { enabled ->
-                                onUpdateDailyReminder(enabled, dailyReminderTime.first, dailyReminderTime.second)
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.NotificationsActive,
+                            title = "Daily Reminder",
+                            subtitle = if (dailyReminderEnabled) "Scheduled daily at $formattedReminder" else "Off • Tap to toggle",
+                            embedded = true,
+                            onClick = {
+                                onUpdateDailyReminder(!dailyReminderEnabled, dailyReminderTime.first, dailyReminderTime.second)
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkEmerald,
-                                checkedTrackColor = CreamBeige,
-                                uncheckedThumbColor = CreamBeige,
-                                uncheckedTrackColor = SmokedGlassPillFill,
-                                uncheckedBorderColor = GlassBorderCream
-                            )
+                            trailing = {
+                                Switch(
+                                    checked = dailyReminderEnabled,
+                                    onCheckedChange = { enabled ->
+                                        onUpdateDailyReminder(enabled, dailyReminderTime.first, dailyReminderTime.second)
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = DarkEmerald,
+                                        checkedTrackColor = CreamBeige,
+                                        uncheckedThumbColor = CreamBeige,
+                                        uncheckedTrackColor = SmokedGlassPillFill,
+                                        uncheckedBorderColor = GlassBorderCream
+                                    )
+                                )
+                            }
                         )
-                    }
-                )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.Notifications,
-                    title = "Push Notifications",
-                    subtitle = if (pushNotificationsEnabled) "Live classes & announcements active" else "Muted",
-                    onClick = { onTogglePushNotifications(!pushNotificationsEnabled) },
-                    trailing = {
-                        Switch(
-                            checked = pushNotificationsEnabled,
-                            onCheckedChange = onTogglePushNotifications,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkEmerald,
-                                checkedTrackColor = CreamBeige,
-                                uncheckedThumbColor = CreamBeige,
-                                uncheckedTrackColor = SmokedGlassPillFill,
-                                uncheckedBorderColor = GlassBorderCream
-                            )
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.Notifications,
+                            title = "Push Notifications",
+                            subtitle = if (pushNotificationsEnabled) "Live classes & announcements active" else "Muted",
+                            embedded = true,
+                            onClick = { onTogglePushNotifications(!pushNotificationsEnabled) },
+                            trailing = {
+                                Switch(
+                                    checked = pushNotificationsEnabled,
+                                    onCheckedChange = onTogglePushNotifications,
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = DarkEmerald,
+                                        checkedTrackColor = CreamBeige,
+                                        uncheckedThumbColor = CreamBeige,
+                                        uncheckedTrackColor = SmokedGlassPillFill,
+                                        uncheckedBorderColor = GlassBorderCream
+                                    )
+                                )
+                            }
                         )
                     }
-                )
+                }
             }
         }
 
-        // 3. Preferences & Academy Section
+        // 3. Preferences Section (Grouped Smoked-Glass Container Matching Mockup)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Preferences & Academy",
+                    text = "Preferences",
                     style = MaterialTheme.typography.titleMedium,
                     color = OnDarkCream,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 4.dp)
                 )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.BarChart,
-                    title = "Progress & Analytics",
-                    subtitle = "$completedJuz of 30 Juz • ${profile.totalReadingMinutes} min read",
-                    onClick = onOpenProgress
-                )
+                GlassBentoCard(
+                    cornerRadius = 26.dp,
+                    contentPadding = 12.dp
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.BarChart,
+                            title = "Progress & Analytics",
+                            subtitle = "$completedJuz of 30 Juz • ${profile.totalReadingMinutes} min read",
+                            embedded = true,
+                            onClick = onOpenProgress
+                        )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.Folder,
-                    title = strings.drawerStudyPlans,
-                    subtitle = "${studyPlans.size} active plans",
-                    onClick = { activeSection = ProfileSubSection.STUDY_PLANS }
-                )
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.Folder,
+                            title = strings.drawerStudyPlans,
+                            subtitle = "${studyPlans.size} active plans",
+                            embedded = true,
+                            onClick = { activeSection = ProfileSubSection.STUDY_PLANS }
+                        )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.Language,
-                    title = "Language & App Settings",
-                    subtitle = currentLanguage.nativeLabel,
-                    onClick = { activeSection = ProfileSubSection.SETTINGS }
-                )
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.Language,
+                            title = "Language & App Settings",
+                            subtitle = currentLanguage.nativeLabel,
+                            embedded = true,
+                            onClick = { activeSection = ProfileSubSection.SETTINGS }
+                        )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.VolunteerActivism,
-                    title = strings.donations,
-                    subtitle = strings.donationsSubtitle,
-                    onClick = { activeSection = ProfileSubSection.DONATIONS }
-                )
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.VolunteerActivism,
+                            title = strings.donations,
+                            subtitle = strings.donationsSubtitle,
+                            embedded = true,
+                            onClick = { activeSection = ProfileSubSection.DONATIONS }
+                        )
 
-                GlassSettingPillRow(
-                    icon = Icons.Outlined.Info,
-                    title = strings.drawerAbout,
-                    subtitle = "AL MAQRA Academy mission & contact",
-                    onClick = { activeSection = ProfileSubSection.ABOUT }
-                )
+                        GlassSettingPillRow(
+                            icon = Icons.Outlined.Info,
+                            title = strings.drawerAbout,
+                            subtitle = "AL MAQRA Academy mission & contact",
+                            embedded = true,
+                            onClick = { activeSection = ProfileSubSection.ABOUT }
+                        )
+                    }
+                }
             }
         }
     }
@@ -474,8 +496,8 @@ private fun ProfileMiniStatTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = SmokedGlassPillFill,
-        border = BorderStroke(1.dp, GlassBorderCream)
+        color = Color(0xFF425E51).copy(alpha = 0.36f),
+        border = BorderStroke(0.9.dp, GlassBorderCream)
     ) {
         Column(
             modifier = Modifier

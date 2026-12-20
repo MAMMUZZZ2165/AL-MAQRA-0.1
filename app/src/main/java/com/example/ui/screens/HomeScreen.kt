@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -479,35 +481,157 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Today's Stats — ALL IN ONE Unified Dark Glassmorphic Bento Box
+            // 3. Today's Stats — Horizontal Carousel of Tall Smoked-Glass Cards (Matches Mockup)
             item {
-                GlassBentoCard(
-                    cornerRadius = 26.dp,
-                    contentPadding = 16.dp,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .testTag("home_todays_stats_unified_box")
+                        .testTag("home_todays_stats_unified_box"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SectionHeaderRow(
                         title = "Today's Stats",
                         actionText = "View more",
                         onActionClick = onOpenProgress,
+                        onDarkSurface = true,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(todayStats) { stat ->
+                            TodayStatInnerBoxTile(
+                                stat = stat,
+                                modifier = Modifier.width(134.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Featured Academy Highlight Bento Card (Directly under Today's Stats — Matches Mockup)
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SectionHeaderRow(
+                        title = "Featured Academy",
+                        actionText = "View more",
+                        onActionClick = onOpenCourses,
                         onDarkSurface = true
                     )
-                    Spacer(Modifier.height(12.dp))
-                    val statRows = remember(todayStats) { todayStats.chunked(2) }
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        statRows.forEach { rowItems ->
+
+                    GlassBentoCard(
+                        cornerRadius = 26.dp,
+                        contentPadding = 18.dp,
+                        onClick = onOpenCourses,
+                        modifier = Modifier.testTag("explore_courses_cta")
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "Structured Qur'an Learning",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = 19.sp,
+                                        lineHeight = 24.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = OnGlassInk,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Personalised recitation & Tajweed with certified Mashayikh",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = OnGlassInkMuted,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                rowItems.forEach { stat ->
-                                    TodayStatInnerBoxTile(
-                                        stat = stat,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = SmokedGlassPillFill,
+                                        border = BorderStroke(0.9.dp, GlassBorderCream)
+                                    ) {
+                                        Text(
+                                            text = "1-on-1 & Group",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = CreamBeige,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = SmokedGlassPillFill,
+                                        border = BorderStroke(0.9.dp, GlassBorderCream)
+                                    ) {
+                                        Text(
+                                            text = "Live Classes",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = CreamBeige,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+
+                                Spacer(Modifier.width(8.dp))
+
+                                GlassTooltipAnchor(
+                                    tooltipId = PrimaryTooltipIds.HOME_EXPLORE_COURSES,
+                                    title = "Explore Certified Courses",
+                                    description = "Browse 1-on-1 & group Tajweed programs, fee plans & free teacher level assessments.",
+                                    icon = Icons.Outlined.School,
+                                    placement = GlassTooltipPlacement.ABOVE,
+                                    alignment = GlassTooltipAlign.END,
+                                    forceVisible = showCoursesCtaTip,
+                                    autoDismissMillis = 3800L,
+                                    onDismissForced = { showCoursesCtaTip = false }
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(CircleShape)
+                                            .background(CreamBeige)
+                                            .border(1.dp, GlassBorderSpecular, CircleShape)
+                                            .combinedClickable(
+                                                onClick = {
+                                                    tour.onTargetInteracted(PrimaryTooltipIds.HOME_EXPLORE_COURSES)
+                                                    onOpenCourses()
+                                                },
+                                                onLongClick = { showCoursesCtaTip = true }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            contentDescription = strings.exploreCoursesCta,
+                                            tint = DarkEmerald,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -515,7 +639,7 @@ fun HomeScreen(
                 }
             }
 
-            // 4. Quick Access 2x2 Bento Grid (Directly under Today's Stats)
+            // 5. Quick Access 2x2 Bento Grid (Directly under Featured Academy — Matches Mockup)
             item {
                 Column(
                     modifier = Modifier
@@ -524,10 +648,10 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SectionHeaderRow(
-                        title = "Quick access",
+                        title = "Quick Access",
                         actionText = "Analytics",
                         onActionClick = onOpenProgress,
-                        onDarkSurface = false
+                        onDarkSurface = true
                     )
 
                     val rows = remember(quickTiles) {
@@ -549,7 +673,7 @@ fun HomeScreen(
                 }
             }
 
-            // 5. Daily Progress Tracker & Full Qur'an Complete Target
+            // 6. Daily Progress Tracker & Full Qur'an Complete Target
             item {
                 Column(
                     modifier = Modifier
@@ -561,7 +685,7 @@ fun HomeScreen(
                         title = "Qur'an Daily & Khatm Targets",
                         actionText = "Progress",
                         onActionClick = onOpenProgress,
-                        onDarkSurface = false
+                        onDarkSurface = true
                     )
                     DailyProgressGoalCard(
                         profile = profile,
@@ -579,124 +703,6 @@ fun HomeScreen(
                             onUpdateKhatmTarget(targetDays, true, unit)
                         }
                     )
-                }
-            }
-
-            // 6. Wide Featured Highlight Bento Card (Clean typography, pills & action button — no logo)
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SectionHeaderRow(
-                        title = "Featured academy",
-                        actionText = "Courses",
-                        onActionClick = onOpenCourses,
-                        onDarkSurface = false
-                    )
-
-                    GlassBentoCard(
-                        cornerRadius = 26.dp,
-                        contentPadding = 18.dp,
-                        onClick = onOpenCourses,
-                        modifier = Modifier.testTag("explore_courses_cta")
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "Structured Qur'an\nLearning",
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = 19.sp,
-                                        lineHeight = 24.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = OnGlassInk
-                                )
-                                Text(
-                                    text = "Personalised recitation & Tajweed with certified Mashayikh",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnGlassInkMuted,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = SmokedGlassPillFill,
-                                        border = BorderStroke(1.dp, GlassBorderCream)
-                                    ) {
-                                        Text(
-                                            text = "1-on-1 & Group",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = CreamBeige,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = SmokedGlassPillFill,
-                                        border = BorderStroke(1.dp, GlassBorderCream)
-                                    ) {
-                                        Text(
-                                            text = "Live Classes",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = CreamBeige,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            GlassTooltipAnchor(
-                                tooltipId = PrimaryTooltipIds.HOME_EXPLORE_COURSES,
-                                title = "Explore Certified Courses",
-                                description = "Browse 1-on-1 & group Tajweed programs, fee plans & free teacher level assessments.",
-                                icon = Icons.Outlined.School,
-                                placement = GlassTooltipPlacement.ABOVE,
-                                alignment = GlassTooltipAlign.END,
-                                forceVisible = showCoursesCtaTip,
-                                autoDismissMillis = 3800L,
-                                onDismissForced = { showCoursesCtaTip = false }
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(CreamBeige)
-                                        .border(1.dp, GlassBorderSpecular, CircleShape)
-                                        .combinedClickable(
-                                            onClick = {
-                                                tour.onTargetInteracted(PrimaryTooltipIds.HOME_EXPLORE_COURSES)
-                                                onOpenCourses()
-                                            },
-                                            onLongClick = { showCoursesCtaTip = true }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = strings.exploreCoursesCta,
-                                        tint = DarkEmerald,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -975,74 +981,98 @@ private fun TodayStatInnerBoxTile(
     stat: TodayStatBentoItem,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(24.dp)
     Box(
         modifier = modifier
-            .height(118.dp)
+            .height(146.dp)
+            .glassDropShadow(
+                cornerRadius = 24.dp,
+                blurRadius = 16.dp,
+                offsetY = 7.dp,
+                color = Color.Black.copy(alpha = 0.42f)
+            )
             .clip(shape)
-            .background(DarkEmerald.copy(alpha = 0.44f))
+            .background(Brush.linearGradient(listOf(SmokedGlassTop, SmokedGlassBottom)))
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to CreamBeige.copy(alpha = 0.14f),
+                        0.34f to Color.Transparent,
+                        1.0f to Color.Transparent
+                    )
+                )
+            )
             .border(
                 width = 1.dp,
-                color = CreamBeige.copy(alpha = 0.24f),
+                brush = Brush.linearGradient(listOf(SmokedGlassBorderTop, SmokedGlassBorderBottom)),
                 shape = shape
             )
             .clickable(onClick = stat.onClick)
-            .padding(12.dp)
+            .padding(14.dp)
             .testTag(stat.testTag)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stat.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = OnGlassInkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stat.metricValue,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = PureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = SmokedGlassPillFill,
+                    border = BorderStroke(0.8.dp, GlassBorderCream),
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Text(
-                        text = stat.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = OnGlassInkMuted,
+                        text = stat.statusLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = CreamBeige,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stat.metricValue,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = PureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
+                Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(CreamBeige.copy(alpha = 0.14f))
-                        .border(1.dp, GlassBorderCream, CircleShape),
+                        .border(0.9.dp, GlassBorderCream, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = stat.icon,
                         contentDescription = stat.title,
-                        tint = ChampagneGold,
+                        tint = CreamBeige,
                         modifier = Modifier.size(16.dp)
                     )
                 }
             }
-
-            StatusPill(
-                text = stat.statusLabel,
-                containerColor = CreamBeige.copy(alpha = 0.14f),
-                contentColor = CreamBeige
-            )
         }
     }
 }

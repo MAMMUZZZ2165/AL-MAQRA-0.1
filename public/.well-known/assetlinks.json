@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.almaqra",
+      "sha256_cert_fingerprints": [
+        "D2:CE:73:3A:1F:95:B1:79:37:73:14:3D:34:92:08:41:16:B3:ED:D5:3F:6B:09:41:6D:62:47:9E:15:A9:4A:A9"
+      ]
+    }
+  }
+]

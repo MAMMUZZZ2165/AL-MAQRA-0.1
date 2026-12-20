@@ -275,79 +275,59 @@ fun ProgressScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 0. Daily Progress & Full Qur'an Complete Targets
-        item {
-            DailyProgressGoalCard(
-                profile = profile,
-                onEditGoal = { showDailyGoalSheet = true },
-                onQuickLogVerses = { verses -> onLogRecitationProgress(verses, 0L) },
-                onQuickLogPages = { pages -> onLogRecitationProgress(0L, pages) },
-                onOpenQuran = onOpenQuran
-            )
-        }
-        item {
-            FullQuranKhatmCard(
-                profile = profile,
-                onEditTarget = { showKhatmTargetSheet = true },
-                onSyncDailyGoal = { targetDays, unit ->
-                    onUpdateKhatmTarget(targetDays, true, unit)
-                }
-            )
-        }
-        // 1. Top Segmented Pill Tabs
+        // 1. Unified Hero Analytics Card (Segmented Pill Tabs + Metric/Dropdown + Bar Chart — Matches Mockup)
         item {
             val tabItems = listOf(
                 Triple(0, "Juz Progress", Icons.Outlined.MenuBook),
                 Triple(1, "Reading", Icons.Outlined.Schedule),
                 Triple(2, "Assessments", Icons.Outlined.Quiz)
             )
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                itemsIndexed(tabItems) { _, (idx, label, icon) ->
-                    val selected = selectedCategoryTab == idx
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (selected) CreamBeige else SmokedGlassTop,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) CreamBeige else GlassBorderCream
-                        ),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable {
-                                selectedCategoryTab = idx
-                                selectedRangeIndex = 0
-                            }
-                            .testTag("analytics_tab_$idx")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            GlassBentoCard(cornerRadius = 28.dp, contentPadding = 16.dp) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    itemsIndexed(tabItems) { _, (idx, label, icon) ->
+                        val selected = selectedCategoryTab == idx
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) CreamBeige else SmokedGlassPillFill,
+                            border = BorderStroke(
+                                0.9.dp,
+                                if (selected) CreamBeige else GlassBorderCream
+                            ),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    selectedCategoryTab = idx
+                                    selectedRangeIndex = 0
+                                }
+                                .testTag("analytics_tab_$idx")
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = if (selected) DarkEmerald else CreamBeige,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) DarkEmerald else CreamBeige,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (selected) DarkEmerald else CreamBeige,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (selected) DarkEmerald else CreamBeige,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }
-            }
-        }
 
-        // 2. Large Central Frosted Card with Vertical Rounded Pill Bar Chart & Dropdown Filter Pill
-        item {
-            GlassBentoCard(cornerRadius = 28.dp, contentPadding = 18.dp) {
+                Spacer(Modifier.height(16.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -433,7 +413,7 @@ fun ProgressScreen(
 
                 Spacer(Modifier.height(18.dp))
 
-                // Interactive Vertical Pill Bar Chart (Cream Beige & Champagne Gold Gradients)
+                // Interactive Vertical Pill Bar Chart (Cream Beige Active Bar + Frosted Sage Inactive Bars)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -473,31 +453,31 @@ fun ProgressScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(0.76f)
-                                        .fillMaxHeight(entry.fraction.coerceIn(0.14f, 1f))
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .fillMaxHeight(entry.fraction.coerceIn(0.16f, 1f))
+                                        .clip(RoundedCornerShape(14.dp))
                                         .background(
                                             if (isSelected) {
-                                                Brush.verticalGradient(listOf(CreamBeige, ChampagneGold))
+                                                Brush.verticalGradient(listOf(CreamGlowSoft, CreamBeige))
                                             } else {
                                                 Brush.verticalGradient(
                                                     listOf(
                                                         CreamBeige.copy(alpha = 0.24f),
-                                                        CreamBeige.copy(alpha = 0.10f)
+                                                        CreamBeige.copy(alpha = 0.08f)
                                                     )
                                                 )
                                             }
                                         )
                                         .border(
-                                            width = 1.dp,
-                                            color = if (isSelected) CreamBeige else GlassBorderCream,
-                                            shape = RoundedCornerShape(16.dp)
+                                            width = 0.9.dp,
+                                            color = if (isSelected) CreamGlowSoft else GlassBorderCream,
+                                            shape = RoundedCornerShape(14.dp)
                                         ),
                                     contentAlignment = Alignment.BottomCenter
                                 ) {
                                     Text(
                                         text = entry.label,
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                        color = if (isSelected) DarkEmerald else CreamBeige,
+                                        color = if (isSelected) DarkEmerald else CreamBeige.copy(alpha = 0.85f),
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         modifier = Modifier.padding(bottom = 7.dp)
@@ -510,13 +490,13 @@ fun ProgressScreen(
             }
         }
 
-        // 3. Bottom 2-Column Bento Breakdown with Smooth Area/Line Graph
+        // 2. 2-Column Bento Breakdown with Smooth Area/Line Graph (Directly Below Chart — Matches Mockup)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionHeaderRow(
-                    title = "Detailed breakdown",
+                    title = "Detailed Breakdown",
                     actionText = "$overallPercent% overall",
-                    onDarkSurface = false
+                    onDarkSurface = true
                 )
 
                 Row(
@@ -539,7 +519,7 @@ fun ProgressScreen(
                                     .size(38.dp)
                                     .clip(CircleShape)
                                     .background(CreamBeige)
-                                    .border(1.dp, CreamBeige, CircleShape),
+                                    .border(1.dp, CreamGlowSoft, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -596,6 +576,26 @@ fun ProgressScreen(
                     }
                 }
             }
+        }
+
+        // 3. Daily Progress & Full Qur'an Complete Targets
+        item {
+            DailyProgressGoalCard(
+                profile = profile,
+                onEditGoal = { showDailyGoalSheet = true },
+                onQuickLogVerses = { verses -> onLogRecitationProgress(verses, 0L) },
+                onQuickLogPages = { pages -> onLogRecitationProgress(0L, pages) },
+                onOpenQuran = onOpenQuran
+            )
+        }
+        item {
+            FullQuranKhatmCard(
+                profile = profile,
+                onEditTarget = { showKhatmTargetSheet = true },
+                onSyncDailyGoal = { targetDays, unit ->
+                    onUpdateKhatmTarget(targetDays, true, unit)
+                }
+            )
         }
 
         // 4. Interactive 30-Juz Grid Tracker

@@ -1,0 +1,322 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "OutfitLocal";
+  src: url("/fonts/outfit.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PlusJakartaLocal";
+  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AmiriLocal";
+  src: url("/fonts/amiri.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AmiriQuranLocal";
+  src: url("/fonts/amiri_quran.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --al-bg: #03120C;
+  --al-bar: #04150E;
+  --al-drawer-header: #103224;
+  --al-cream: #EFE7D0;
+  --al-cream-bright: #F7F2E4;
+  --al-gold: #D9C293;
+  --al-emerald-accent: #38D36E;
+  --al-text-muted: #A9B8AF;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Outfit", "OutfitLocal", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #03120C;
+    color: #F5F2E8;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Outfit", "OutfitLocal", system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: "Outfit", "OutfitLocal", system-ui, sans-serif;
+  }
+}
+
+.font-arabic {
+  font-family: "Amiri", "AmiriLocal", serif;
+}
+
+.font-quran {
+  font-family: "Amiri Quran", "AmiriQuranLocal", "Amiri", serif;
+}
+
+.font-mono-num {
+  font-family: "Outfit", "OutfitLocal", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Signature flowing dark emerald & champagne-gold silk background */
+.silk-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: #03120C;
+  background-image:
+    linear-gradient(180deg, rgba(2, 16, 11, 0.34) 0%, rgba(2, 15, 10, 0.22) 50%, rgba(2, 14, 9, 0.48) 100%),
+    url("/assets/silk-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Dark transparent smoked glass card with crisp champagne hairline border */
+.al-card {
+  background: linear-gradient(
+    165deg,
+    rgba(6, 26, 18, 0.62) 0%,
+    rgba(3, 18, 12, 0.52) 55%,
+    rgba(2, 14, 9, 0.68) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(226, 219, 196, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 236, 0.08),
+    0 10px 28px rgba(0, 8, 5, 0.35);
+}
+
+/* Inner nested transparent glass card (for 2x2 stat cards, rows inside cards) */
+.al-card-inner {
+  background: linear-gradient(
+    165deg,
+    rgba(5, 23, 16, 0.52) 0%,
+    rgba(3, 16, 11, 0.44) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 219, 196, 0.34);
+}
+
+/* Full-width pill row used in Drawer, Profile settings, Search bar */
+.al-pill-row {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 26, 18, 0.60) 0%,
+    rgba(3, 18, 12, 0.56) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(226, 219, 196, 0.44);
+  transition: border-color 160ms ease, background-color 160ms ease, transform 150ms ease;
+}
+
+.al-pill-row:hover {
+  border-color: rgba(243, 235, 214, 0.72);
+  background: linear-gradient(
+    180deg,
+    rgba(10, 36, 25, 0.72) 0%,
+    rgba(5, 23, 16, 0.68) 100%
+  );
+}
+
+/* Outlined circular icon badge inside cards and headers */
+.al-icon-circle {
+  background: rgba(18, 42, 31, 0.62);
+  border: 1px solid rgba(226, 219, 196, 0.44);
+}
+
+/* Small dark outlined tag / chip */
+.al-chip {
+  background: rgba(5, 23, 16, 0.62);
+  border: 1px solid rgba(226, 219, 196, 0.46);
+  color: #EAE4D3;
+}
+
+/* Active / primary warm cream pill button */
+.al-btn-cream {
+  background-color: #EFE7D0;
+  color: #082015;
+  font-weight: 600;
+  transition: opacity 150ms ease, transform 140ms ease, background-color 150ms ease;
+}
+
+.al-btn-cream:hover {
+  background-color: #F7F1DE;
+}
+
+.al-btn-cream:active {
+  transform: scale(0.98);
+}
+
+/* Outlined dark button */
+.al-btn-outline {
+  background: rgba(5, 24, 16, 0.58);
+  border: 1px solid rgba(226, 219, 196, 0.48);
+  color: #F5F2E8;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 140ms ease;
+}
+
+.al-btn-outline:hover {
+  border-color: rgba(243, 235, 214, 0.8);
+  background: rgba(14, 42, 30, 0.7);
+}
+
+.al-btn-outline:active {
+  transform: scale(0.98);
+}
+
+/* Docked top header & bottom navigation bar */
+.al-bar-surface {
+  background: rgba(3, 19, 13, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pageSlideFromRight {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(34px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageSlideFromLeft {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(-34px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageFadeUp {
+  0% {
+    opacity: 0.55;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-slide-from-right {
+  animation: pageSlideFromRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.page-slide-from-left {
+  animation: pageSlideFromLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.page-slide-fade {
+  animation: pageFadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes splashEmblemReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes splashHaloPulse {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes splashTextRise {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.splash-emblem-animate {
+  animation: splashEmblemReveal 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-halo-animate {
+  animation: splashHaloPulse 1.8s ease-in-out infinite;
+}
+
+.splash-text-animate {
+  animation: splashTextRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -964,11 +964,11 @@ service cloud.firestore {
     }
 
     match /teachers/{teacherId} {
-      allow get: if isSignedIn() && isValidId(teacherId) && (isAdmin() || (resource != null && existing().active == true));
+      allow get: if isSignedIn() && isValidId(teacherId) && (isHod() || (resource != null && existing().active == true));
       allow list: if isSignedIn() && (resource.data.active == true || isHod());
-      allow create: if isAdmin() && isValidId(teacherId) && isValidTeacher(incoming());
-      allow update: if isAdmin() && isValidId(teacherId) && isValidTeacher(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isAdmin() && isValidId(teacherId);
+      allow create: if isHod() && isValidId(teacherId) && isValidTeacher(incoming());
+      allow update: if isHod() && isValidId(teacherId) && isValidTeacher(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isHod() && isValidId(teacherId);
     }
 
     match /academyConfig/{configId} {
